@@ -60,7 +60,9 @@ function conectar() {
   const app = getApps()[0] ?? initializeApp(configFirebase);
   // En la app de Android la sesión se guarda directo en IndexedDB, sin el
   // mecanismo de ventanas emergentes que usa la web (allí no existe).
-  const auth = esAppNativa() ? initializeAuth(app, { persistence: indexedDBLocalPersistence }) : getAuth(app);
+  const auth = esAppNativa() || "AndamiaWidgetJob" in globalThis
+    ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+    : getAuth(app);
   auth.languageCode = "es";
   const db = initializeFirestore(app, {
     // Guarda en el navegador y sigue funcionando sin conexión, en varias pestañas.
