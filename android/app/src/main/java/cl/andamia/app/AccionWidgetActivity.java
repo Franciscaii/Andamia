@@ -56,6 +56,11 @@ public class AccionWidgetActivity extends Activity {
                     // Dirección mal formada: no se hace nada.
                 }
             }
+        } else if (datos != null && "ordenar".equals(datos.getHost())) {
+            java.util.List<String> partes = datos.getPathSegments();
+            if (partes.size() == 3 && ("subir".equals(partes.get(2)) || "bajar".equals(partes.get(2)))) {
+                EdicionRapida.moverTarea(this, partes.get(0), partes.get(1), "subir".equals(partes.get(2)));
+            }
         } else if (datos != null && "editar".equals(datos.getHost())) {
             // andamia://editar/tarea|evento|habito/ID: la ventana para cambiarlo o borrarlo, sin abrir Andamia.
             java.util.List<String> partes = datos.getPathSegments();
@@ -63,6 +68,7 @@ public class AccionWidgetActivity extends Activity {
                 Intent editar = new Intent(this, NuevaRapidaActivity.class);
                 editar.putExtra("editar_tipo", partes.get(0));
                 editar.putExtra("editar_id", partes.get(1));
+                editar.putExtra(TareaRapida.EXTRA_TIPO, "semana");
                 editar.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(editar);
             }

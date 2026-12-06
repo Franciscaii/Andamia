@@ -64,6 +64,8 @@ final class Tr {
             { "Objetivo por día", "Goal per day" },
             { "Eliminar", "Delete" },
             { "Cancelar", "Cancel" },
+            { "Subir tarea", "Move task up" },
+            { "Bajar tarea", "Move task down" },
             { "Guardar", "Save" },
             { "Crear tarea", "Create task" },
             { "Crear evento", "Create event" },

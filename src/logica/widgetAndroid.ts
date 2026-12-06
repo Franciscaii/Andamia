@@ -501,7 +501,9 @@ async function crearDesdeWidget(n: NuevaDesdeWidget): Promise<string | null> {
 /** Un cambio o borrado hecho en la ventana que abre el widget Semana al tocar una tarea, evento o hábito. */
 export interface EdicionDesdeWidget {
   id: string;
-  accion: "editar" | "eliminar";
+  accion: "editar" | "eliminar" | "ordenar";
+  vecina?: string;
+  antes?: boolean;
   tipo: "tarea" | "evento" | "habito";
   titulo?: string;
   fecha?: string;
@@ -524,7 +526,10 @@ export function leerEdiciones(json: string): EdicionDesdeWidget[] {
     if (!Array.isArray(lista)) return [];
     return lista.filter(
       (e): e is EdicionDesdeWidget =>
-        typeof e === "object" && e !== null && typeof e.id === "string" && e.id !== "" && (e.accion === "editar" || e.accion === "eliminar") && ["tarea", "evento", "habito"].includes(e.tipo),
+        typeof e === "object" && e !== null && typeof e.id === "string" && e.id !== "" &&
+        ((e.accion === "editar" || e.accion === "eliminar") && ["tarea", "evento", "habito"].includes(e.tipo) ||
+          e.accion === "ordenar" && e.tipo === "tarea" && esFecha(e.fecha) &&
+          typeof e.vecina === "string" && e.vecina !== "" && e.vecina !== e.id && typeof e.antes === "boolean"),
     );
   } catch {
     return [];
@@ -537,6 +542,19 @@ const esFecha = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d
 async function aplicarEdicionDeWidget(e: EdicionDesdeWidget, real: Map<string, string>): Promise<void> {
   const id = real.get(e.id) ?? e.id;
   const tienda = useTienda.getState();
+  if (e.accion === "ordenar") {
+    if (!e.vecina || !esFecha(e.fecha)) return;
+    const vecina = real.get(e.vecina) ?? e.vecina;
+    const ids = contenidoDelDia(tienda.tareas, tienda.listas, parseISO(e.fecha), new Date())
+      .tareas.filter((t) => t.estado === "pendiente").map((t) => t.id);
+    const origen = ids.indexOf(id);
+    const ancla = ids.indexOf(vecina);
+    if (origen < 0 || ancla < 0 || (e.antes ? origen <= ancla : origen >= ancla)) return;
+    ids.splice(origen, 1);
+    ids.splice(ids.indexOf(vecina) + (e.antes ? 0 : 1), 0, id);
+    await tienda.reordenar(ids, id);
+    return;
+  }
   if (e.tipo === "habito") {
     if (!tienda.habitos.some((h) => h.id === id)) return;
     if (e.accion === "eliminar") {

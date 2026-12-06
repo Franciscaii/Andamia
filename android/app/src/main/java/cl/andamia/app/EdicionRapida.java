@@ -46,7 +46,7 @@ final class EdicionRapida {
     /** Anota el cambio (o borrado), lo muestra en los widgets y avisa a la app si está abierta. */
     static void guardar(Context c, JSONObject edicion) {
         String id = edicion.optString("id");
-        if (id.startsWith(TareaRapida.PREFIJO)) {
+        if (id.startsWith(TareaRapida.PREFIJO) && !"ordenar".equals(edicion.optString("accion"))) {
             // Aún no existe en la app: se cambia (o se quita) directo en la cola de creaciones.
             TareaRapida.editarEnCola(c, edicion);
         } else {
@@ -151,8 +151,66 @@ final class EdicionRapida {
         return dias;
     }
 
+    static synchronized void moverTarea(Context c, String fecha, String id, boolean subir) {
+        JSONObject datos = Widgets.datos(c);
+        if (datos == null) return;
+        for (JSONObject dia : diasDe(datos)) {
+            if (!fecha.equals(dia.optString("fecha"))) continue;
+            JSONArray tareas = dia.optJSONArray("tareas");
+            if (tareas == null) continue;
+            java.util.Set<String> marcadas = DatosWidget.leerCompletadas(c);
+            List<String> pendientes = new ArrayList<>();
+            for (int i = 0; i < tareas.length(); i++) {
+                JSONObject tarea = tareas.optJSONObject(i);
+                if (tarea == null || tarea.optBoolean("hecha")) continue;
+                String candidata = tarea.optString("id");
+                if (!candidata.isEmpty() && !marcadas.contains(candidata)) pendientes.add(candidata);
+            }
+            int origen = pendientes.indexOf(id);
+            int destino = origen + (subir ? -1 : 1);
+            if (origen < 0 || destino < 0 || destino >= pendientes.size()) return;
+            try {
+                JSONObject edicion = new JSONObject();
+                edicion.put("id", id);
+                edicion.put("tipo", "tarea");
+                edicion.put("accion", "ordenar");
+                edicion.put("fecha", fecha);
+                edicion.put("vecina", pendientes.get(destino));
+                edicion.put("antes", subir);
+                guardar(c, edicion);
+            } catch (org.json.JSONException e) {
+                android.util.Log.w("AndamiaWidget", "No se pudo anotar el orden", e);
+            }
+            return;
+        }
+    }
+
+    private static void aplicarOrden(JSONObject datos, JSONObject e) throws org.json.JSONException {
+        for (JSONObject dia : diasDe(datos)) {
+            if (!e.optString("fecha").equals(dia.optString("fecha"))) continue;
+            JSONArray tareas = dia.optJSONArray("tareas");
+            if (tareas == null) continue;
+            int origen = -1;
+            int vecina = -1;
+            for (int i = 0; i < tareas.length(); i++) {
+                JSONObject tarea = tareas.optJSONObject(i);
+                if (tarea == null || tarea.optBoolean("hecha")) continue;
+                String id = tarea.optString("id");
+                if (id.equals(e.optString("id"))) origen = i;
+                if (id.equals(e.optString("vecina"))) vecina = i;
+            }
+            boolean antes = e.optBoolean("antes");
+            if (origen < 0 || vecina < 0 || (antes ? origen <= vecina : origen >= vecina)) continue;
+            JSONObject movida = tareas.getJSONObject(origen);
+            int paso = antes ? -1 : 1;
+            for (int i = origen; i != vecina; i += paso) tareas.put(i, tareas.get(i + paso));
+            tareas.put(vecina, movida);
+        }
+    }
+
     static void aplicar(JSONObject datos, JSONObject e) throws Exception {
-        if ("habito".equals(e.optString("tipo"))) aplicarHabito(datos, e);
+        if ("ordenar".equals(e.optString("accion"))) aplicarOrden(datos, e);
+        else if ("habito".equals(e.optString("tipo"))) aplicarHabito(datos, e);
         else aplicarTarea(datos, e);
     }
 

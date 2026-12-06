@@ -58,6 +58,8 @@ public class NuevaRapidaActivity extends Activity {
     private static final String[] COLORES_HABITO = { "#c2553d", "#d48a2c", "#b7a42e", "#4f8a4c", "#2f8f83", "#3f74b5", "#7a5fb0", "#b65583" };
     private static final String MORADO_EVENTO = "#9b5cd6";
     private static final int ROJO = 0xFFD64545;
+    private static final int ROJO_BOTON = 0xFFB91C1C;
+    private static final int PLOMO_BOTON = 0xFF5F6368;
     private static final String[] DIAS = { "L", "M", "M", "J", "V", "S", "D" };
 
     private int idWidget;
@@ -344,13 +346,15 @@ public class NuevaRapidaActivity extends Activity {
             campos.addView(filaMeta);
         }
 
+        boolean desdeSemana = "semana".equals(tipoWidget);
         // Eliminar (solo al editar), Cancelar y Añadir o Guardar.
         LinearLayout botones = new LinearLayout(this);
         botones.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         if (editarId != null) {
             botonEliminar = new TextView(this);
             botonEliminar.setText(Tr.t("Eliminar"));
-            botonEliminar.setTextColor(ROJO);
+            botonEliminar.setTextColor(desdeSemana ? Color.WHITE : ROJO);
+            if (desdeSemana) botonEliminar.setBackground(redondo(ROJO_BOTON, 0, 18));
             botonEliminar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             botonEliminar.setTypeface(Typeface.DEFAULT_BOLD);
             botonEliminar.setPadding(px(12), px(8), px(12), px(8));
@@ -361,7 +365,8 @@ public class NuevaRapidaActivity extends Activity {
         }
         TextView cancelar = new TextView(this);
         cancelar.setText(Tr.t("Cancelar"));
-        cancelar.setTextColor(texto);
+        cancelar.setTextColor(desdeSemana ? Color.WHITE : texto);
+        if (desdeSemana) cancelar.setBackground(redondo(PLOMO_BOTON, 0, 18));
         cancelar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         cancelar.setPadding(px(14), px(8), px(14), px(8));
         cancelar.setOnClickListener(v -> cerrar());
@@ -374,7 +379,10 @@ public class NuevaRapidaActivity extends Activity {
         boton.setPadding(px(16), px(8), px(16), px(8));
         boton.setBackground(redondo(acento, 0, 18));
         boton.setOnClickListener(v -> guardar());
-        botones.addView(boton);
+        LinearLayout.LayoutParams margenGuardar = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (desdeSemana) margenGuardar.setMarginStart(px(6));
+        botones.addView(boton, margenGuardar);
         LinearLayout.LayoutParams lb = ancho();
         lb.topMargin = px(12);
         tarjeta.addView(botones, lb);
@@ -1028,7 +1036,7 @@ public class NuevaRapidaActivity extends Activity {
             confirmandoEliminar = true;
             botonEliminar.setText(Tr.t("¿Seguro?"));
             botonEliminar.setTextColor(Color.WHITE);
-            botonEliminar.setBackground(redondo(ROJO, 0, 18));
+            botonEliminar.setBackground(redondo("semana".equals(tipoWidget) ? ROJO_BOTON : ROJO, 0, 18));
             if ("habito".equals(tipo)) Toast.makeText(getApplicationContext(), Tr.t("Se borra también su historial. Toca Eliminar otra vez para confirmar."), Toast.LENGTH_LONG).show();
             return;
         }

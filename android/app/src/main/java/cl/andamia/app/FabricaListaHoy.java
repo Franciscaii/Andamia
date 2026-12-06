@@ -44,6 +44,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         String detalle = "";
         boolean atrasada;
         boolean hecha;
+        boolean puedeSubir;
+        boolean puedeBajar;
         int prioridad;
         int dificultad;
         String etiqueta = "";
@@ -200,7 +202,11 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             }
             // Pendientes primero; las completadas abajo, bajo "Completadas" (en la Semana, en su propia tarjeta).
             boolean conSeccion = false;
+            Fila pendienteAnterior = null;
             for (Fila f : deTareas) if (!f.hecha) {
+                f.puedeSubir = pendienteAnterior != null;
+                if (pendienteAnterior != null) pendienteAnterior.puedeBajar = true;
+                pendienteAnterior = f;
                 f.grupo = 1;
                 filas.add(f);
             }
@@ -373,6 +379,19 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     }
 
     /** En el widget Semana, tocar una tarea, un evento o un hábito abre su ventana para editarlo o borrarlo. */
+    private void agregarFlecha(RemoteViews vista, int control, Fila f, boolean subir) {
+        boolean disponible = subir ? f.puedeSubir : f.puedeBajar;
+        vista.setViewVisibility(control, disponible ? View.VISIBLE : View.INVISIBLE);
+        vista.setContentDescription(control, Tr.t(subir ? "Subir tarea" : "Bajar tarea"));
+        vista.setTextColor(control, color(contexto, R.color.widget_texto));
+        if (disponible) {
+            Intent mover = new Intent(Intent.ACTION_VIEW, new Uri.Builder()
+                    .scheme("andamia").authority("ordenar").appendPath(fechaDia).appendPath(f.id)
+                    .appendPath(subir ? "subir" : "bajar").build());
+            vista.setOnClickFillInIntent(control, mover);
+        }
+    }
+
     private static Intent editar(String tipo, String id) {
         Intent editar = new Intent();
         editar.setData(Uri.parse("andamia://editar/" + tipo + "/" + Uri.encode(id)));
@@ -406,6 +425,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
 
     static RemoteViews filaTarea(Context contexto, Fila f) {
         RemoteViews vista = new RemoteViews(contexto.getPackageName(), R.layout.widget_fila);
+        vista.setViewVisibility(R.id.fila_orden, View.GONE);
         TemaWidget.letra(vista, R.id.fila_titulo, 15);
         TemaWidget.letra(vista, R.id.fila_importancia, 11);
         TemaWidget.letra(vista, R.id.fila_detalle, 12);
@@ -516,7 +536,14 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             default: {
                 RemoteViews vista = filaTarea(contexto, f);
                 enTarjeta(vista, R.id.fila_raiz, f);
-                if (semana) vista.setOnClickFillInIntent(R.id.fila_texto, editar("tarea", f.id));
+                if (semana) {
+                    vista.setOnClickFillInIntent(R.id.fila_texto, editar("tarea", f.id));
+                    if (f.puedeSubir || f.puedeBajar) {
+                        vista.setViewVisibility(R.id.fila_orden, View.VISIBLE);
+                        agregarFlecha(vista, R.id.fila_subir, f, true);
+                        agregarFlecha(vista, R.id.fila_bajar, f, false);
+                    }
+                }
                 // Los bordes de la fila (fuera de la casilla y del texto) abren el día en Andamia.
                 vista.setOnClickFillInIntent(R.id.fila_raiz, abrirDia());
                 return vista;
