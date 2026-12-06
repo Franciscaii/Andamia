@@ -20,6 +20,7 @@ public class AccionWidgetActivity extends Activity {
             if (id != null) {
                 DatosWidget.marcarCompletada(this, id);
                 Widgets.redibujarTodo(this);
+                WidgetPlugin.avisarRapida(this);
             }
         } else if (datos != null && "habito".equals(datos.getHost())) {
             // andamia://habito/ID/AAAA-MM-DD/1 (hecho) o /0 (sin marcar): se anota y el widget se redibuja,
@@ -29,7 +30,7 @@ public class AccionWidgetActivity extends Activity {
                 boolean hecho = "1".equals(partes.get(2));
                 DatosWidget.marcarHabito(this, partes.get(0), partes.get(1), hecho);
                 Widgets.redibujarTodo(this);
-                WidgetPlugin.avisarRapida();
+                WidgetPlugin.avisarRapida(this);
                 // Al completar un hábito, confeti sobre la pantalla de inicio.
                 if (hecho && DatosWidget.confetiActivo(this, partes.get(0))) {
                     Intent confeti = new Intent(this, ConfetiActivity.class);

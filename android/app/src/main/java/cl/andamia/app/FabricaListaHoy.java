@@ -130,7 +130,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                     f.titulo = h.optString("nombre");
                     f.color = h.optString("color");
                     f.fecha = fechaDia;
-                    f.marcable = h.optBoolean("marcable");
+                    f.marcable = !fechaDia.isEmpty() && fechaDia.compareTo(hoy) <= 0;
                     f.hecha = marcas.optBoolean(f.id + "|" + fechaDia, h.optBoolean("hecho"));
                     lista.add(f);
                 }

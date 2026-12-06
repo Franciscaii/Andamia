@@ -100,7 +100,7 @@ final class TareaRapida {
             }
         }
         Widgets.redibujarTodo(c);
-        WidgetPlugin.avisarRapida();
+        WidgetPlugin.avisarRapida(c);
     }
 
     /** Cambia (o quita) una de las que aún esperan en la cola, según lo hecho en la ventana del widget. */
