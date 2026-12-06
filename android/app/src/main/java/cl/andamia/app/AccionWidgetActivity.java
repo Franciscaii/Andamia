@@ -1,6 +1,7 @@
 package cl.andamia.app;
 
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -69,6 +70,8 @@ public class AccionWidgetActivity extends Activity {
                 editar.putExtra("editar_tipo", partes.get(0));
                 editar.putExtra("editar_id", partes.get(1));
                 editar.putExtra(TareaRapida.EXTRA_TIPO, "semana");
+                editar.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, getIntent().getIntExtra(
+                        AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID));
                 editar.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(editar);
             }

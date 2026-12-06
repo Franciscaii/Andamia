@@ -392,9 +392,10 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         }
     }
 
-    private static Intent editar(String tipo, String id) {
+    private Intent editar(String tipo, String id) {
         Intent editar = new Intent();
         editar.setData(Uri.parse("andamia://editar/" + tipo + "/" + Uri.encode(id)));
+        editar.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, idWidget);
         return editar;
     }
 
