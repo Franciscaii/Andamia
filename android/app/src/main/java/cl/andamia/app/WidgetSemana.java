@@ -1,6 +1,7 @@
 package cl.andamia.app;
 
 import android.app.PendingIntent;
+import android.app.AlarmManager;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
@@ -12,6 +13,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -25,6 +27,7 @@ import org.json.JSONObject;
  */
 public class WidgetSemana extends AppWidgetProvider {
     private static final String ACCION = "cl.andamia.app.WIDGET_SEMANA";
+    private static final String CAMBIO_DIA = "cl.andamia.app.WIDGET_SEMANA_CAMBIO_DIA";
     private static final String EXTRA_DIA = "cl.andamia.app.DIA";
     private static final String EXTRA_FILTRO = "cl.andamia.app.FILTRO";
     private static final int[] DIAS = {
@@ -49,6 +52,31 @@ public class WidgetSemana extends AppWidgetProvider {
     @Override
     public void onUpdate(Context contexto, AppWidgetManager gestor, int[] ids) {
         for (int id : ids) dibujar(contexto, gestor, id);
+        gestor.notifyAppWidgetViewDataChanged(ids, R.id.semana_lista);
+        programarCambioDeDia(contexto);
+        JSONObject datos = Widgets.datos(contexto);
+        if (datos != null && !hoy().equals(datos.optString("fecha"))) SincronizacionWidget.programar(contexto);
+    }
+
+    private static void programarCambioDeDia(Context contexto) {
+        AlarmManager alarmas = contexto.getSystemService(AlarmManager.class);
+        Intent cambio = new Intent(contexto, WidgetSemana.class).setAction(CAMBIO_DIA);
+        PendingIntent aviso = PendingIntent.getBroadcast(contexto, 160, cambio, PendingIntent.FLAG_IMMUTABLE);
+        alarmas.cancel(aviso);
+        AppWidgetManager gestor = AppWidgetManager.getInstance(contexto);
+        if (gestor.getAppWidgetIds(new ComponentName(contexto, WidgetSemana.class)).length == 0) return;
+        Calendar medianoche = Calendar.getInstance();
+        medianoche.add(Calendar.DAY_OF_MONTH, 1);
+        medianoche.set(Calendar.HOUR_OF_DAY, 0);
+        medianoche.set(Calendar.MINUTE, 0);
+        medianoche.set(Calendar.SECOND, 0);
+        medianoche.set(Calendar.MILLISECOND, 0);
+        alarmas.setAndAllowWhileIdle(AlarmManager.RTC, medianoche.getTimeInMillis(), aviso);
+    }
+
+    @Override
+    public void onDisabled(Context contexto) {
+        programarCambioDeDia(contexto);
     }
 
     @Override
@@ -58,6 +86,15 @@ public class WidgetSemana extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context contexto, Intent intent) {
+        String accion = intent.getAction();
+        if (CAMBIO_DIA.equals(accion) || Intent.ACTION_DATE_CHANGED.equals(accion)
+                || Intent.ACTION_TIME_CHANGED.equals(accion) || Intent.ACTION_TIMEZONE_CHANGED.equals(accion)
+                || Intent.ACTION_BOOT_COMPLETED.equals(accion) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(accion)) {
+            redibujarTodos(contexto);
+            programarCambioDeDia(contexto);
+            SincronizacionWidget.programar(contexto);
+            return;
+        }
         if (ACCION.equals(intent.getAction())) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
             if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
@@ -89,7 +126,7 @@ public class WidgetSemana extends AppWidgetProvider {
         return datos == null ? null : datos.optJSONArray("semanaDias");
     }
 
-    /** Posición del día elegido: el que se tocó hoy; si no (o ya es otro día), hoy; si no, el primero. */
+    /** Posición del día elegido hoy o del día actual, si está en los datos. */
     private static int posicionElegida(Context contexto, int idWidget, JSONArray dias) {
         String hoy = hoy();
         // Se guarda "día elegido|día en que se eligió": al día siguiente vuelve solo a hoy.
@@ -103,7 +140,7 @@ public class WidgetSemana extends AppWidgetProvider {
             if (!elegido.isEmpty() && elegido.equals(fecha)) return i;
             if (hoy.equals(fecha)) deHoy = i;
         }
-        return Math.max(deHoy, 0);
+        return deHoy;
     }
 
     /** El día que muestra la lista de este widget (lo usa FabricaListaHoy). */
@@ -187,8 +224,8 @@ public class WidgetSemana extends AppWidgetProvider {
         }
 
         JSONArray dias = dias(Widgets.datos(contexto));
-        if (dias != null && dias.length() > 0) {
-            int elegida = posicionElegida(contexto, idWidget, dias);
+        int elegida = dias == null ? -1 : posicionElegida(contexto, idWidget, dias);
+        if (elegida >= 0) {
             int inicio = elegida - elegida % 7;
             String hoy = hoy();
             for (int i = 0; i < DIAS.length; i++) {
@@ -224,6 +261,7 @@ public class WidgetSemana extends AppWidgetProvider {
             if (antes != null) vista.setOnClickPendingIntent(R.id.semana_atras, accion(contexto, idWidget, "dia", antes.optString("fecha"), 20));
             if (despues != null) vista.setOnClickPendingIntent(R.id.semana_adelante, accion(contexto, idWidget, "dia", despues.optString("fecha"), 21));
         } else {
+            for (int id : DIAS) vista.setViewVisibility(id, View.INVISIBLE);
             vista.setTextViewText(R.id.semana_mes, Tr.t(contexto, "Abre Andamia"));
             vista.setViewVisibility(R.id.semana_atras, View.INVISIBLE);
             vista.setViewVisibility(R.id.semana_adelante, View.INVISIBLE);

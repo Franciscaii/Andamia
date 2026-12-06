@@ -29,9 +29,10 @@ public class WidgetPlugin extends Plugin {
     }
 
     /** Si Andamia está viva, crea al tiro lo escrito en el "+" de un widget. */
-    static void avisarRapida() {
+    static void avisarRapida(Context contexto) {
         WidgetPlugin p = instancia;
         if (p != null) p.notifyListeners("rapida", new JSObject());
+        SincronizacionWidget.programar(contexto);
     }
 
     /** Devuelve (y olvida) las tareas y eventos escritos desde los widgets, como JSON. */
@@ -89,7 +90,11 @@ public class WidgetPlugin extends Plugin {
             call.reject("Faltan los datos del widget");
             return;
         }
-        Context contexto = getContext();
+        guardarDatos(getContext(), datos);
+        call.resolve();
+    }
+
+    static void guardarDatos(Context contexto, String datos) {
         // Lo escrito en los widgets que la app aún no crea sigue a la vista.
         DatosWidget.guardarTareas(contexto, EdicionRapida.conPendientes(contexto, TareaRapida.conPendientes(contexto, datos)));
         try {
@@ -105,7 +110,6 @@ public class WidgetPlugin extends Plugin {
         }
         TemaWidget.olvidar();
         Widgets.redibujarTodo(contexto);
-        call.resolve();
     }
 
     /** ¿Este celular deja poner widgets en la pantalla de inicio desde la app? */

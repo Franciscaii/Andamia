@@ -67,7 +67,7 @@ final class EdicionRapida {
             }
         }
         Widgets.redibujarTodo(c);
-        WidgetPlugin.avisarRapida();
+        WidgetPlugin.avisarRapida(c);
     }
 
     /** Los datos que manda la app, más los cambios que aún esperan en la cola (para que no se pierdan de vista). */

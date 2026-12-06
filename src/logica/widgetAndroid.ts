@@ -4,6 +4,7 @@ import { addDays, addMonths, endOfMonth, format, isSameDay, isSameMonth, parseIS
 import { IDIOMA, es } from "./idioma";
 import { aIngles } from "./traducciones";
 import { useTienda } from "../datos/tienda";
+import { bd } from "../datos/bd";
 import { COLORES_ETIQUETA, COLORES_LISTA, type Etiqueta, type FrecuenciaHabito, type Habito, type Lista, type Prioridad, type RegistroHabito, type Tarea } from "../modelos/tipos";
 import { gruposDeEtiquetas, gruposDeHabitos, hechosDeHabitos, hechosDeTareas, resumir, SIN_ETIQUETA, tituloPeriodo, type Grupo, type Hecho, type Resumen } from "./estadisticas";
 import { habitosDelDia } from "./habitos";
@@ -598,27 +599,37 @@ export function leerRapidas(json: string): NuevaDesdeWidget[] {
 
 let aplicando: Promise<void> | null = null;
 
+type ColaWidget = Pick<PluginWidget, "rapidas" | "ediciones" | "pendientes" | "habitosMarcados">;
+
+function conColaExclusiva(accion: () => Promise<void>): Promise<void> {
+  return navigator.locks ? navigator.locks.request("andamia-acciones-widget", accion) : accion();
+}
+
 /** Crea lo escrito en los widgets y completa lo que se marcó como hecho ahí. */
 function aplicarMarcadasEnWidget(): Promise<void> {
   // Una sola pasada a la vez: el aviso del widget y el "resume" pueden llegar juntos.
-  aplicando ??= aplicarAhora().finally(() => {
+  aplicando ??= conColaExclusiva(async () => {
+    await aplicarAhora(widget);
+    ultimoEnviado = "";
+    programarEnvio();
+  }).finally(() => {
     aplicando = null;
   });
   return aplicando;
 }
 
-async function aplicarAhora(): Promise<void> {
+async function aplicarAhora(cola: ColaWidget): Promise<void> {
   const estado = useTienda.getState();
   if (estado.cargando) return;
   // Las de la cola se muestran en el widget con un id provisorio; se anota el real.
   const real = new Map<string, string>();
-  const { items } = await widget.rapidas();
+  const { items } = await cola.rapidas();
   for (const n of leerRapidas(items)) {
     const id = await crearDesdeWidget(n);
     if (id && n.id) real.set(n.id, id);
   }
-  await aplicarEdiciones(real);
-  const { ids } = await widget.pendientes();
+  await aplicarEdiciones(real, cola);
+  const { ids } = await cola.pendientes();
   for (const marcado of ids) {
     const id = real.get(marcado) ?? marcado;
     const tarea = useTienda.getState().tareas.find((t) => t.id === id);
@@ -626,15 +637,13 @@ async function aplicarAhora(): Promise<void> {
       await useTienda.getState().completarTarea(id, true);
     }
   }
-  await aplicarHabitosMarcados(real);
-  ultimoEnviado = "";
-  programarEnvio();
+  await aplicarHabitosMarcados(real, cola);
 }
 
-async function aplicarEdiciones(real: Map<string, string>): Promise<void> {
+async function aplicarEdiciones(real: Map<string, string>, cola: ColaWidget): Promise<void> {
   let items = "[]";
   try {
-    items = (await widget.ediciones()).items;
+    items = (await cola.ediciones()).items;
   } catch {
     // App de Android anterior, sin ventana de edición en el widget.
     return;
@@ -658,10 +667,10 @@ export function leerHabitosMarcados(json: string): { habitoId: string; fecha: st
 }
 
 /** `real` traduce el id provisorio de un hábito recién creado en el widget (y ya marcado ahí) a su id en Andamia. */
-async function aplicarHabitosMarcados(real: Map<string, string>): Promise<void> {
+async function aplicarHabitosMarcados(real: Map<string, string>, cola: ColaWidget): Promise<void> {
   let marcas = "";
   try {
-    marcas = (await widget.habitosMarcados()).marcas;
+    marcas = (await cola.habitosMarcados()).marcas;
   } catch {
     // App de Android anterior, sin hábitos en el widget.
     return;
@@ -748,4 +757,55 @@ export async function iniciarWidgetAndroid(): Promise<void> {
   if (inicio?.url) abrirEnlace(inicio.url);
   void aplicarMarcadasEnWidget();
   programarEnvio();
+}
+
+/** WebView del trabajo de Android. Comparte la sesión y base de datos de la app. */
+declare global {
+  interface Window {
+    AndamiaWidgetJob?: {
+      postMessage: (mensaje: string) => void;
+      onmessage: (evento: MessageEvent<string>) => void;
+    };
+  }
+}
+
+export async function sincronizarWidgetEnSegundoPlano(): Promise<void> {
+  const puente = window.AndamiaWidgetJob;
+  if (!puente) return;
+  let siguienteId = 0;
+  const respuestas = new Map<number, (valor: unknown) => void>();
+  puente.onmessage = ({ data }) => {
+    const { id, valor } = JSON.parse(data);
+    respuestas.get(id)?.(valor);
+    respuestas.delete(id);
+  };
+  const pedir = <T,>(operacion: string, datos?: string) => new Promise<T>((resolver) => {
+    const id = ++siguienteId;
+    respuestas.set(id, (valor) => resolver(valor as T));
+    puente.postMessage(JSON.stringify({ id, operacion, datos }));
+  });
+  try {
+    const { iniciarCuenta, useCuenta } = await import("../datos/cuenta");
+    await iniciarCuenta();
+    const usuario = useCuenta.getState().usuario;
+    if (usuario) {
+      await conColaExclusiva(async () => {
+        await useTienda.getState().cargar();
+        await aplicarAhora({
+          rapidas: async () => ({ items: await pedir<string>("rapidas") }),
+          ediciones: async () => ({ items: await pedir<string>("ediciones") }),
+          pendientes: async () => ({ ids: await pedir<string[]>("pendientes") }),
+          habitosMarcados: async () => ({ marcas: await pedir<string>("habitos") }),
+        });
+        await pedir("actualizar", JSON.stringify(datosDeWidgets(useTienda.getState())));
+      });
+      const clave = `andamia-pendientes-${bd.name}`;
+      while (localStorage.getItem(clave)) await new Promise((listo) => window.setTimeout(listo, 250));
+      const { escriturasConfirmadas } = await import("../datos/firebase/servicio");
+      await escriturasConfirmadas();
+    }
+    puente.postMessage(JSON.stringify({ operacion: "fin" }));
+  } catch {
+    puente.postMessage(JSON.stringify({ operacion: "fin", reintentar: true }));
+  }
 }
