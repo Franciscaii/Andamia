@@ -276,6 +276,19 @@ function abrirWidget(id, { guardar = true } = {}) {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true, preload: path.join(__dirname, "precarga-widget.cjs") },
   });
   ventanasWidget.set(id, v);
+  if (id === "semana") {
+    let dia = new Date().toDateString();
+    const revisarFecha = () => {
+      const actual = new Date().toDateString();
+      if (actual === dia) return;
+      dia = actual;
+      void v.loadURL(`${URL_ANDAMIA}?widget=${id}`);
+    };
+    const reloj = setInterval(revisarFecha, 15_000);
+    v.on("show", revisarFecha);
+    v.on("focus", revisarFecha);
+    v.once("closed", () => clearInterval(reloj));
+  }
   if (guardar) guardarPrefsWidget(id, { abierto: true });
 
   v.once("ready-to-show", () => v.showInactive());
