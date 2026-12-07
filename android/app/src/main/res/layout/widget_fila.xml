@@ -90,17 +90,9 @@
             android:textStyle="bold" />
 
         <ImageView
-            android:id="@+id/fila_cerebro"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginEnd="3dp"
-            android:importantForAccessibility="no"
-            android:visibility="gone" />
-
-        <ImageView
             android:id="@+id/fila_nivel_semana"
-            android:layout_width="17dp"
-            android:layout_height="17dp"
+            android:layout_width="48dp"
+            android:layout_height="27dp"
             android:layout_marginEnd="4dp"
             android:visibility="gone" />
 
@@ -134,21 +126,38 @@
         </LinearLayout>
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/fila_etiqueta_inferior"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
-        android:layout_marginBottom="5dp"
-        android:visibility="gone"
-        android:background="@drawable/widget_filtro_elegido"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:maxWidth="145dp"
-        android:paddingStart="8dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="2dp"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/fila_atrasada_semana"
+            android:layout_width="25dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="5dp"
+            android:background="@drawable/widget_atraso_fondo"
+            android:padding="3dp"
+            android:src="@drawable/ic_atraso"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/fila_etiqueta_inferior"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="@drawable/widget_filtro_elegido"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="145dp"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="2dp"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

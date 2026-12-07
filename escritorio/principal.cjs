@@ -2,9 +2,10 @@
 // lo que una app web no puede hacer sola: bandeja, atajo global, modo mini
 // siempre visible, modo escritorio (tipo widget), widgets sueltos en el escritorio
 // (Semana, Calendario, Matriz, Estadística Tareas y Estadística Hábitos) y abrir al iniciar Windows.
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, nativeImage, screen, session } = require("electron");
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, nativeImage, screen, session, net } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const { pathToFileURL } = require("node:url");
 
 // ANDAMIA_URL solo sirve para probar la app contra una copia local.
 const URL_ANDAMIA = process.env.ANDAMIA_URL || "https://andamia-85eab.web.app/";
@@ -14,6 +15,26 @@ const RECURSOS = path.join(__dirname, "recursos");
 
 /** Alto de la zona de los botones de Windows en la ventana principal (la página deja ese espacio arriba). */
 const ALTO_BARRA = 32;
+
+/** Mantiene el origen de Firebase y sustituye únicamente los archivos empaquetados. */
+function usarInterfazIncluida() {
+  const interfaz = path.join(__dirname, "interfaz");
+  if (process.env.ANDAMIA_URL || !fs.existsSync(path.join(interfaz, "index.html"))) return;
+  const archivos = new Map();
+  for (const entrada of fs.readdirSync(interfaz, { recursive: true, withFileTypes: true })) {
+    if (!entrada.isFile()) continue;
+    const archivo = path.join(entrada.parentPath, entrada.name);
+    const ruta = path.relative(interfaz, archivo).split(path.sep).map(encodeURIComponent).join("/");
+    archivos.set("/" + ruta, pathToFileURL(archivo).href);
+  }
+  archivos.set("/", archivos.get("/index.html"));
+  session.defaultSession.protocol.handle("https", (peticion) => {
+    const url = new URL(peticion.url);
+    const archivo = archivos.get(url.pathname);
+    if (peticion.method === "GET" && url.origin === ORIGEN && archivo) return net.fetch(archivo);
+    return net.fetch(peticion, { bypassCustomProtocolHandlers: true });
+  });
+}
 
 let ventana = null;
 let bandeja = null;
@@ -534,6 +555,7 @@ if (!app.requestSingleInstanceLock()) {
     } catch {
       // Si no se puede, la app abre igual.
     }
+    usarInterfazIncluida();
     // La página no necesita cámara, micrófono ni ubicación.
     session.defaultSession.setPermissionRequestHandler((_wc, permiso, responder) => responder(permiso === "clipboard-sanitized-write"));
 

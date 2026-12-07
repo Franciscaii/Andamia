@@ -1,7 +1,7 @@
 {
   "name": "andamia-escritorio",
   "productName": "Andamia",
-  "version": "1.70.0",
+  "version": "1.71.0",
   "description": "Andamia para Windows",
   "author": "Francisca",
   "private": true,
@@ -20,7 +20,8 @@
       "principal.cjs",
       "precarga-widget.cjs",
       "precarga-principal.cjs",
-      "recursos/**/*"
+      "recursos/**/*",
+      "interfaz/**/*"
     ],
     "win": {
       "icon": "recursos/icono.ico",

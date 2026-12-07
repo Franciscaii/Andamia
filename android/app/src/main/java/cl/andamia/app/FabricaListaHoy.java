@@ -473,19 +473,17 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         vista.setTextColor(R.id.fila_importancia, colorNivel(contexto, f.dificultad));
         vista.setViewVisibility(R.id.fila_importancia, semana || dificultad.isEmpty() ? View.GONE : View.VISIBLE);
         boolean verNivel = semana && !f.hecha && f.dificultad > 0;
-        vista.setViewVisibility(R.id.fila_cerebro, verNivel ? View.VISIBLE : View.GONE);
         vista.setViewVisibility(R.id.fila_nivel_semana, verNivel ? View.VISIBLE : View.GONE);
         if (verNivel) {
             int activo = colorNivel(contexto, f.dificultad);
-            int inactivo = mezcla(color(contexto, R.color.widget_texto), 25, color(contexto, R.color.widget_fondo));
-            vista.setImageViewResource(R.id.fila_cerebro, R.drawable.ic_cerebro);
-            vista.setInt(R.id.fila_cerebro, "setColorFilter", activo);
-            vista.setImageViewBitmap(R.id.fila_nivel_semana, Dibujos.barrasNivel(contexto, f.dificultad, activo, inactivo));
+            vista.setImageViewBitmap(R.id.fila_nivel_semana, Dibujos.insigniaNivel(contexto, f.dificultad, activo));
             vista.setContentDescription(R.id.fila_nivel_semana, dificultad);
         }
+        vista.setViewVisibility(R.id.fila_atrasada_semana, semana && f.atrasada ? View.VISIBLE : View.GONE);
+        vista.setContentDescription(R.id.fila_atrasada_semana, Tr.t(contexto, "Atrasada"));
         TemaWidget.tenirFondo(vista, R.id.fila_importancia, colorNivel(contexto, f.dificultad));
 
-        String detalle = f.atrasada ? (f.detalle.isEmpty() ? Tr.t(contexto, "Atrasada") : Tr.t(contexto, "Atrasada") + " · " + f.detalle) : f.detalle;
+        String detalle = f.atrasada && !semana ? (f.detalle.isEmpty() ? Tr.t(contexto, "Atrasada") : Tr.t(contexto, "Atrasada") + " · " + f.detalle) : f.detalle;
         vista.setTextViewText(R.id.fila_detalle, detalle);
         vista.setViewVisibility(R.id.fila_detalle, detalle.isEmpty() ? View.GONE : View.VISIBLE);
         vista.setTextColor(R.id.fila_detalle, color(contexto, f.atrasada ? R.color.widget_atrasada : R.color.widget_texto_tenue));
@@ -500,8 +498,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         } catch (IllegalArgumentException e) {
             // Color desconocido: se queda el gris.
         }
-        int fondoEtiqueta = semana ? mezcla(colorEtiqueta, f.hecha ? 55 : 82, color(contexto, R.color.widget_fondo)) : colorEtiqueta;
-        vista.setTextColor(etiqueta, semana ? textoSobre(fondoEtiqueta) : colorEtiqueta);
+        int fondoEtiqueta = semana ? mezcla(colorEtiqueta, f.hecha ? 64 : 95, color(contexto, R.color.widget_fondo)) : colorEtiqueta;
+        vista.setTextColor(etiqueta, semana ? Color.WHITE : colorEtiqueta);
         TemaWidget.tenirFondo(vista, etiqueta, fondoEtiqueta);
 
         if (!f.hecha) {

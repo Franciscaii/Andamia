@@ -7,7 +7,7 @@ import { CampoNotas, claseTituloCampo, EditorSubtareas, estiloEvento, ICONO_DIFI
 import { addDays, addMonths, format, isSameDay, isSameMonth, parseISO, startOfMonth } from "date-fns";
 import { es } from "../logica/idioma";
 import { lanzarConfeti } from "../logica/confeti";
-import { CalendarClock, Check, CheckSquare, ClipboardCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Flame, GripVertical, Plus } from "lucide-react";
+import { CalendarClock, Check, CheckSquare, ClipboardCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Flame, GripVertical, AlarmClock, Plus } from "lucide-react";
 import { claseBoton, claseBotonPrincipal, claseCampo, Modal } from "../componentes/Modal";
 import { DialogoHabito } from "./VistaHabitos";
 import { COLOR_HECHA, COLOR_NIVEL } from "../componentes/FilaTarea";
@@ -139,15 +139,18 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
               </span>
             )}
             {hora(tarea) && <span className="text-tenue tabular-nums">{hora(tarea)}</span>}
-            {atrasada && <span className="font-medium text-peligro">Atrasada</span>}
+            {atrasada && <span className="semana-atrasada-texto font-medium text-peligro">Atrasada</span>}
             {estrecha && pildora}
           </span>
         )}
-        {!estrecha && pildora && <span className="semana-etiqueta-inferior hidden">{pildora}</span>}
+        {!estrecha && (pildora || atrasada) && <span className="semana-etiqueta-inferior hidden">
+          {atrasada && <span className="semana-atrasada" title="Atrasada" aria-label="Atrasada"><AlarmClock size={17} aria-hidden />!</span>}
+          {pildora}
+        </span>}
       </button>
       {!estrecha && pildora && <span className="semana-etiqueta-lateral contents">{pildora}</span>}
       {!hecha && dificultad !== "ninguna" && (
-        <span className="semana-nivel-movil hidden" style={{ color: COLOR_NIVEL[dificultad] }} aria-hidden>
+        <span className="semana-nivel-movil hidden" style={{ "--color-dificultad": COLOR_NIVEL[dificultad] } as CSSProperties} aria-hidden>
           <ICONO_DIFICULTAD size={15} />
           <span className="semana-barras-nivel">
             {[1, 2, 3].map((nivel) => <i key={nivel} data-lleno={nivel <= (dificultad === "alta" ? 3 : dificultad === "media" ? 2 : 1) ? "" : undefined} />)}
@@ -469,8 +472,7 @@ function colorOscuro(color: string): boolean {
 
 /** Los hábitos del día se marcan con un toque en el celular y con el interruptor en el escritorio. */
 function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha?: boolean }) {
-  const esEscritorio = useEsEscritorio();
-  const celular = !esEscritorio && !estrecha && !EN_WIDGET;
+  const celular = !estrecha && !EN_WIDGET;
   const [abierto, setAbierto] = useState(() => celular && localStorage.getItem("andamia-semana-habitos") !== "cerrado");
   const habitos = useTienda((s) => s.habitos);
   const registros = useTienda((s) => s.registros);
@@ -899,7 +901,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
     return false;
   });
   return (
-    <div className={`flex min-h-0 flex-1 flex-col ${!esEscritorio && !EN_WIDGET ? "semana-movil" : ""}`}>
+    <div className={`flex min-h-0 flex-1 flex-col ${!EN_WIDGET && alcance === "dia" ? `semana-agenda ${esEscritorio ? "semana-pc" : "semana-movil"}` : ""}`}>
       <ArrastreSemana ahora={ahora}>
       <header data-widget-cabecera className={`px-4 sm:px-6 ${EN_WIDGET ? "pt-1 pb-1 pr-16 sm:pr-16" : "pt-4 pb-2"}`}>
         <div className={`flex items-center ${esEscritorio ? "gap-2" : "gap-1 min-[450px]:gap-2"}`}>

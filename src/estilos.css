@@ -203,6 +203,144 @@ html.modo-widget body {
 }
 
 /* Agenda de Android y pantallas angostas. Los colores conservan el tema de Andamia. */
+.semana-movil, .calendario-movil {
+    --agenda-radio: 1.25rem;
+    --agenda-sombra: 0 3px 10px color-mix(in srgb, var(--texto) 9%, transparent);
+  }
+.semana-agenda .agenda-periodo {
+    gap: .2rem;
+    padding: .2rem;
+    border-radius: .85rem;
+    background: var(--panel);
+  }
+.semana-agenda .agenda-periodo button {
+    display: grid;
+    place-items: center;
+    width: clamp(1.55rem, 6.3vw, 2.2rem);
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--suave);
+  }
+.semana-agenda .agenda-filtros {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-inline-start: 0;
+    gap: .16rem;
+    padding: .2rem;
+    border-radius: .85rem;
+  }
+.semana-agenda .agenda-filtros button {
+    flex: 1;
+    min-width: 0;
+    padding: .45rem .12rem;
+    border-radius: .62rem;
+    background: var(--panel);
+    color: var(--texto);
+    font-size: clamp(.625rem, 2.7vw, .9rem);
+  }
+.semana-agenda .agenda-filtros button[aria-pressed="true"] {
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+.semana-agenda .semana-dias {
+    padding: .22rem;
+    border-radius: var(--agenda-radio);
+    background: var(--panel);
+    box-shadow: var(--agenda-sombra);
+  }
+.semana-agenda .semana-dias button { padding-block: .35rem .08rem; }
+.semana-agenda .semana-dias [data-testid="agarre-mes"] { height: .55rem; margin-top: -.11rem; }
+.semana-agenda .semana-dias button > span:nth-child(2) {
+    height: auto;
+    font-size: 1.08rem;
+  }
+.semana-agenda .semana-dias [data-dia-activo] {
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+.semana-agenda .semana-dias [data-dia-activo] > span { color: inherit; }
+.semana-agenda .semana-dias [data-dia-activo] > [data-testid="punto-dia"] {
+    background: currentColor;
+  }
+.semana-agenda .semana-eventos, .semana-agenda [data-testid="tarjeta-tareas"],
+  .semana-agenda .semana-habitos-tarjeta {
+    margin-bottom: .5rem;
+    border: 0;
+    border-radius: var(--agenda-radio);
+    box-shadow: var(--agenda-sombra);
+  }
+.semana-agenda :is(.semana-eventos, .semana-habitos-tarjeta) { border-radius: .75rem; }
+.semana-agenda .semana-eventos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .22rem;
+    padding: .34rem;
+    background: var(--panel);
+  }
+.semana-agenda .semana-eventos li { flex: 1 1 calc((100% - .66rem) / 4); min-width: 0; margin: 0; }
+.semana-agenda .semana-eventos button {
+    padding-inline: .3rem;
+    border-radius: .42rem;
+    background: color-mix(in srgb, var(--color-evento-semana) 79%, var(--panel)) !important;
+    border-color: color-mix(in srgb, var(--color-evento-semana) 72%, black) !important;
+    color: var(--texto-evento-semana);
+  }
+.semana-agenda .semana-eventos button > span:nth-child(2) { display: none; }
+.semana-habitos-movil {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .24rem;
+  }
+.semana-habitos-movil li { flex: 1 1 calc((100% - .72rem) / 4); min-width: 0; }
+.semana-habitos-movil button {
+    width: 100%;
+    min-height: 2.45rem;
+    overflow: hidden;
+    padding: .4rem .22rem;
+    border-radius: .65rem;
+    background: var(--suave);
+    color: var(--texto);
+    font-size: clamp(.65rem, 2.9vw, .94rem);
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+.semana-agenda .semana-avance {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .62rem;
+    border-radius: .7rem;
+    background: color-mix(in srgb, var(--suave) 65%, var(--panel));
+  }
+.semana-agenda .semana-avance h2 { flex: 0 0 auto; font-size: .91rem; }
+.semana-agenda .semana-avance h2 svg { display: none; }
+.semana-agenda [data-testid="progreso-dia"] { position: relative; flex: 1; margin: 0; }
+.semana-agenda [role="progressbar"] { height: 1.18rem; }
+.semana-agenda .semana-avance-relleno { position: relative; }
+.semana-agenda .semana-avance-porcentaje {
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    align-content: center;
+    white-space: nowrap;
+    color: var(--sobre-acento);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+  }
+.semana-agenda .semana-avance-porcentaje[data-sin-avance] {
+    left: .35rem;
+    transform: none;
+    color: var(--texto);
+  }
+.semana-agenda .semana-avance-total, .semana-agenda .semana-etiqueta-lateral { display: none; }
+.semana-agenda .semana-avance-porcentaje { display: inline; }
+.semana-agenda .semana-etiqueta-inferior { display: flex; margin-top: .24rem; }
+.semana-agenda .semana-etiqueta-inferior > * { max-width: min(100%, 12rem); }
+.semana-agenda .semana-tarea [role="checkbox"] { width: 1.25rem; height: 1.25rem; }
 @media (max-width: 1023px) {
   .semana-movil, .calendario-movil {
     --agenda-radio: 1.25rem;
@@ -272,105 +410,25 @@ html.modo-widget body {
     border-radius: .42rem;
     font-size: clamp(.65rem, 2.8vw, .9rem);
   }
-  .semana-movil .semana-dias {
-    padding: .22rem;
-    border-radius: var(--agenda-radio);
-    background: var(--panel);
-    box-shadow: var(--agenda-sombra);
-  }
-  .semana-movil .semana-dias button { padding-block: .35rem .08rem; }
-  .semana-movil .semana-dias [data-testid="agarre-mes"] { height: .55rem; margin-top: -.11rem; }
-  .semana-movil .semana-dias button > span:nth-child(2) {
-    height: auto;
-    font-size: 1.08rem;
-  }
-  .semana-movil .semana-dias [data-dia-activo] {
-    background: var(--acento);
-    color: var(--sobre-acento);
-  }
-  .semana-movil .semana-dias [data-dia-activo] > span { color: inherit; }
-  .semana-movil .semana-dias [data-dia-activo] > [data-testid="punto-dia"] {
-    background: currentColor;
-  }
-  .semana-movil .semana-eventos, .semana-movil [data-testid="tarjeta-tareas"],
-  .semana-movil .semana-habitos-tarjeta {
-    margin-bottom: .5rem;
-    border: 0;
-    border-radius: var(--agenda-radio);
-    box-shadow: var(--agenda-sombra);
-  }
-  .semana-movil :is(.semana-eventos, .semana-habitos-tarjeta) { border-radius: .75rem; }
-  .semana-movil .semana-eventos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .22rem;
-    padding: .34rem;
-    background: var(--panel);
-  }
-  .semana-movil .semana-eventos li { flex: 1 1 calc((100% - .66rem) / 4); min-width: 0; margin: 0; }
-  .semana-movil .semana-eventos button {
-    padding-inline: .3rem;
-    border-radius: .42rem;
-    background: color-mix(in srgb, var(--color-evento-semana) 79%, var(--panel)) !important;
-    border-color: color-mix(in srgb, var(--color-evento-semana) 72%, black) !important;
-    color: var(--texto-evento-semana);
-  }
-  .semana-movil .semana-eventos button > span:nth-child(2) { display: none; }
-  .semana-habitos-movil {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .24rem;
-  }
-  .semana-habitos-movil li { flex: 1 1 calc((100% - .72rem) / 4); min-width: 0; }
-  .semana-habitos-movil button {
-    width: 100%;
-    min-height: 2.45rem;
-    overflow: hidden;
-    padding: .4rem .22rem;
-    border-radius: .65rem;
-    background: var(--suave);
-    color: var(--texto);
-    font-size: clamp(.65rem, 2.9vw, .94rem);
-    font-weight: 500;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .semana-movil .semana-avance {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .5rem .62rem;
-    border-radius: .7rem;
-    background: color-mix(in srgb, var(--suave) 65%, var(--panel));
-  }
-  .semana-movil .semana-avance h2 { flex: 0 0 auto; font-size: .91rem; }
-  .semana-movil .semana-avance h2 svg { display: none; }
-  .semana-movil [data-testid="progreso-dia"] { position: relative; flex: 1; margin: 0; }
-  .semana-movil [role="progressbar"] { height: 1.18rem; }
-  .semana-movil .semana-avance-relleno { position: relative; }
-  .semana-movil .semana-avance-porcentaje {
-    position: absolute;
-    inset-block: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    align-content: center;
-    white-space: nowrap;
-    color: var(--sobre-acento);
-    font-size: .75rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .semana-movil .semana-avance-porcentaje[data-sin-avance] {
-    left: .35rem;
-    transform: none;
-    color: var(--texto);
-  }
-  .semana-movil .semana-avance-total, .semana-movil .semana-etiqueta-lateral { display: none; }
-  .semana-movil .semana-avance-porcentaje { display: inline; }
-  .semana-movil .semana-etiqueta-inferior { display: flex; margin-top: .24rem; }
-  .semana-movil .semana-etiqueta-inferior > * { max-width: min(100%, 12rem); }
-  .semana-movil .semana-tarea [role="checkbox"] { width: 1.25rem; height: 1.25rem; }
 }
 
+:root:not(.dark) .semana-agenda {
+    background: linear-gradient(160deg,
+      color-mix(in srgb, var(--fondo) 68%, #75c8fa),
+      color-mix(in srgb, var(--fondo) 66%, #ebb1ef));
+  }
+.semana-agenda header [data-nueva-tarea] { width: 2.1rem; height: 2.1rem; }
+.semana-agenda .semana-etiqueta-inferior > span {
+    background: color-mix(in srgb, var(--color-etiqueta-semana) 60%, var(--panel)) !important;
+    border-color: transparent !important;
+    color: var(--texto) !important;
+  }
+.semana-agenda .semana-tarea [data-testid="dificultad"] {
+    background: transparent !important;
+    border: 0;
+    padding: 0;
+  }
+.semana-agenda .semana-dificultad-nombre { font-size: .65rem; }
 @media (max-width: 1023px) {
   :root:not(.dark) :is(.semana-movil, .calendario-movil) {
     background: linear-gradient(160deg,
@@ -378,25 +436,86 @@ html.modo-widget body {
       color-mix(in srgb, var(--fondo) 66%, #ebb1ef));
   }
   :is(.semana-movil, .calendario-movil) header [data-nueva-tarea] { width: 2.1rem; height: 2.1rem; }
-  .semana-movil .semana-etiqueta-inferior > span {
-    background: color-mix(in srgb, var(--color-etiqueta-semana) 60%, var(--panel)) !important;
-    border-color: transparent !important;
-    color: var(--texto) !important;
-  }
-  .semana-movil .semana-tarea [data-testid="dificultad"] {
-    background: transparent !important;
-    border: 0;
-    padding: 0;
-  }
-  .semana-movil .semana-dificultad-nombre { font-size: .65rem; }
 }
 
-@media (max-width: 1023px) {
-  .semana-movil .semana-tarea [data-testid="dificultad"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .semana-movil .semana-nivel-movil { display: inline-flex; align-items: center; gap: .24rem; flex-shrink: 0; margin-top: .13rem; }
-  .semana-barras-nivel { display: flex; align-items: end; gap: 2px; }
-  .semana-barras-nivel i { display: block; width: 4px; height: 5px; border-radius: 1px; background: var(--borde); }
-  .semana-barras-nivel i:nth-child(2) { height: 8px; }
-  .semana-barras-nivel i:nth-child(3) { height: 11px; }
-  .semana-barras-nivel i[data-lleno] { background: currentColor; }
+.semana-agenda .semana-tarea [data-testid="dificultad"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.semana-agenda .semana-nivel-movil { display: inline-flex; align-items: center; gap: .24rem; flex-shrink: 0; margin-top: .13rem; }
+.semana-barras-nivel { display: flex; align-items: end; gap: 2px; }
+.semana-barras-nivel i { display: block; width: 4px; height: 5px; border-radius: 1px; background: var(--borde); }
+.semana-barras-nivel i:nth-child(2) { height: 8px; }
+.semana-barras-nivel i:nth-child(3) { height: 11px; }
+.semana-barras-nivel i[data-lleno] { background: currentColor; }
+
+/* Semana: mismas tarjetas e indicadores en la aplicación móvil y en el modo Día de PC. */
+.semana-agenda { --agenda-radio: .65rem; }
+.semana-agenda .semana-dias { border-radius: .65rem; }
+.semana-agenda :is(.semana-eventos, .semana-habitos-tarjeta) { border-radius: .65rem; }
+.semana-agenda .semana-eventos button {
+  min-height: 2rem;
+  justify-content: center;
+  text-align: center;
+  font-weight: 700;
+  background: var(--color-evento-semana) !important;
+}
+.semana-agenda .semana-habitos-movil button {
+  min-height: 3rem;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.semana-agenda .semana-habitos-tarjeta > button { font-size: 1rem; }
+.semana-agenda .semana-tarea { padding-block: .63rem; }
+.semana-agenda .semana-tarea button > span:first-child { line-height: 1.25; }
+.semana-agenda .semana-etiqueta-inferior { align-items: center; gap: .32rem; margin-top: .42rem; }
+.semana-agenda .semana-etiqueta-inferior > span:not(.semana-atrasada) {
+  border-radius: .55rem;
+  padding: .25rem .58rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-etiqueta-semana) 90%, var(--panel)) !important;
+  color: white !important;
+}
+.semana-agenda .semana-atrasada-texto { display: none; }
+.semana-agenda .semana-etiqueta-inferior > .semana-atrasada {
+  display: inline-flex;
+  align-items: center;
+  gap: .08rem;
+  border-radius: .5rem;
+  padding: .28rem;
+  background: #c90014 !important;
+  color: white !important;
+  font-weight: 800;
+}
+.semana-agenda .semana-nivel-movil {
+  padding: .34rem .42rem .34rem .78rem;
+  border-radius: .42rem;
+  clip-path: polygon(.5rem 0, 100% 0, 100% 100%, .5rem 100%, 0 50%);
+  background: var(--color-dificultad);
+  color: white;
+}
+.semana-agenda .semana-barras-nivel i { background: rgb(255 255 255 / .35); }
+.semana-agenda .semana-barras-nivel i[data-lleno] { background: white; }
+.semana-movil .semana-tarea button > span:first-child { font-size: clamp(.9rem, 3.75vw, 1.14rem); }
+.semana-movil .semana-dias button > span:nth-child(2) { font-size: 1.25rem; font-weight: 700; }
+.semana-movil .semana-dias button { padding-block: .4rem .15rem; }
+.app-semana-pc {
+  background: linear-gradient(145deg, #82a3df 0%, #9c91e1 52%, #d78ee0 100%);
+}
+.app-semana-pc .semana-agenda, .app-semana-pc .barra-ventana-angosta { background: transparent; }
+@media (min-width: 1024px) {
+  .app-semana-pc .semana-menu-desplegable { display: none; }
+  .app-semana-pc > [data-testid="menu-iconos"] {
+    background: #0866ee;
+    color: white;
+    border: 0;
+  }
+  .app-semana-pc > [data-testid="menu-iconos"] :is(a,button) { color: white; }
+  .app-semana-pc > [data-testid="menu-iconos"] :is(a,button):hover,
+  .app-semana-pc > [data-testid="menu-iconos"] [aria-current] { background: rgb(255 255 255 / .22); }
+  .semana-pc .agenda-filtros button { font-size: .82rem; }
+  .semana-pc .semana-dias { border-radius: 1rem; }
+  .semana-pc .semana-dias button { justify-self: center; width: min(100%, 5rem); }
+  .semana-pc .semana-habitos-movil button { min-height: 3rem; }
+  .semana-pc .semana-tarea { padding-block: .38rem; }
+  .semana-pc [data-testid="tarjeta-tareas"] { border-radius: 1rem; }
+  .semana-pc .semana-etiqueta-inferior > span:not(.semana-atrasada) { padding-block: .1rem; }
 }

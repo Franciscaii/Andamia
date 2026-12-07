@@ -121,16 +121,28 @@ final class Dibujos {
         return imagen;
     }
 
-    static Bitmap barrasNivel(Context c, int nivel, int activo, int inactivo) {
+    static Bitmap insigniaNivel(Context c, int nivel, int color) {
         float d = c.getResources().getDisplayMetrics().density;
-        int lado = Math.round(17 * d);
-        Bitmap imagen = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888);
+        Bitmap imagen = Bitmap.createBitmap(Math.round(48 * d), Math.round(27 * d), Bitmap.Config.ARGB_8888);
         Canvas lienzo = new Canvas(imagen);
+        lienzo.scale(d, d);
         Paint pincel = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pincel.setColor(color);
+        Path punta = new Path();
+        punta.moveTo(1, 13.5f);
+        punta.lineTo(11, 3);
+        punta.lineTo(11, 24);
+        punta.close();
+        lienzo.drawPath(punta, pincel);
+        lienzo.drawRoundRect(8, 2, 48, 25, 5, 5, pincel);
+        android.graphics.drawable.Drawable cerebro = c.getDrawable(R.drawable.ic_cerebro).mutate();
+        cerebro.setTint(Color.WHITE);
+        cerebro.setBounds(12, 5, 29, 22);
+        cerebro.draw(lienzo);
         for (int i = 0; i < 3; i++) {
-            pincel.setColor(i < nivel ? activo : inactivo);
-            float x = (1 + i * 5.5f) * d;
-            lienzo.drawRoundRect(x, (12 - i * 3) * d, x + 3.7f * d, 16 * d, d, d, pincel);
+            pincel.setColor(i < nivel ? Color.WHITE : 0x66FFFFFF);
+            float x = 31 + i * 5;
+            lienzo.drawRoundRect(x, 15 - i * 3, x + 3.5f, 21, 1, 1, pincel);
         }
         return imagen;
     }
