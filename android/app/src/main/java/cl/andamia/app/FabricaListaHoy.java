@@ -362,6 +362,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                             .authority("habito").appendPath(f.id).appendPath(f.fecha)
                             .appendPath(f.hecha ? "0" : "1").build());
                     ficha.setOnClickFillInIntent(R.id.ficha_nombre, marcar);
+                } else {
+                    ficha.setOnClickFillInIntent(R.id.ficha_nombre, new Intent());
                 }
             } else {
                 ficha.setOnClickFillInIntent(R.id.ficha_nombre, editar("evento", f.id));
@@ -390,6 +392,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                     .scheme("andamia").authority("ordenar").appendPath(fechaDia).appendPath(f.id)
                     .appendPath(subir ? "subir" : "bajar").build());
             vista.setOnClickFillInIntent(control, mover);
+        } else {
+            vista.setOnClickFillInIntent(control, new Intent());
         }
     }
 
