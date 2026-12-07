@@ -73,6 +73,7 @@ function ChipMes({ tarea, fecha, esOcurrencia = false, idArrastre, alAbrir }: Pr
     <div
       ref={setNodeRef}
       data-testid="chip-tarea"
+      data-evento={evento ? "" : undefined}
       data-entrada
       role="button"
       tabIndex={0}
@@ -311,10 +312,10 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
   const chipsDe = (lista: EntradaCalendario[]) => lista.map((e) => <Chip key={e.clave} tarea={e.tarea} fecha={e.fecha} esOcurrencia={e.esOcurrencia} idArrastre={e.esOcurrencia ? `ocurrencia:${e.clave}` : undefined} alAbrir={() => abrir(e.tarea.id)} />);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className={`flex min-h-0 flex-1 flex-col ${modo === "mes" && !EN_WIDGET ? "calendario-movil" : ""}`}>
       {modo === "mes" ? (
         <header className={`flex items-center gap-2 px-4 sm:px-5 ${EN_WIDGET ? "pt-1 pb-1.5 pr-12 sm:pr-12" : "pt-4 pb-2"}`}>
-          <div className={`flex shrink-0 items-center ${EN_WIDGET ? "-my-1 rounded-lg border border-borde bg-panel p-0.5" : "lg:-my-1 lg:rounded-lg lg:border lg:border-borde lg:bg-panel lg:p-0.5"}`}>
+          <div className={`agenda-periodo flex shrink-0 items-center ${EN_WIDGET ? "-my-1 rounded-lg border border-borde bg-panel p-0.5" : "lg:-my-1 lg:rounded-lg lg:border lg:border-borde lg:bg-panel lg:p-0.5"}`}>
             <button type="button" aria-label="Periodo anterior" className="rounded-md border border-borde bg-panel p-0.5 text-texto hover:bg-suave min-[450px]:p-1" onClick={() => mover(-1)}>
               <ChevronLeft size={18} />
             </button>
@@ -325,7 +326,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
               <ChevronRight size={18} />
             </button>
           </div>
-          <div role="group" aria-label="Mostrar" className="ml-auto flex shrink-0 gap-0.5 rounded-md bg-suave p-0.5">
+          <div role="group" aria-label="Mostrar" className="agenda-filtros ml-auto flex shrink-0 gap-0.5 rounded-md bg-suave p-0.5">
             {FILTROS_MES.map((f) => (
               <button
                 key={f.id}
@@ -385,8 +386,8 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
       >
         <div className={`flex min-h-0 flex-1 gap-3 ${EN_WIDGET ? "pb-3" : "pb-5 lg:pb-1"} ${modo === "mes" ? "px-4 sm:px-5" : "px-5"}`}>
           {modo === "mes" ? (
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-borde bg-panel">
-              <div className="grid grid-cols-7 border-b border-borde">
+            <div className="calendario-mes flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-borde bg-panel">
+              <div className="calendario-nombres grid grid-cols-7 border-b border-borde">
                 {NOMBRES_SEMANA.map((n) => (
                   <div key={n} className="px-1 py-1.5 text-center text-xs font-medium text-tenue">
                     {n}
@@ -415,9 +416,9 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
                       alCrear={delMes ? () => alPulsarDia(dia) : undefined}
                       elegida={delMes && isSameDay(dia, diaElegido)}
                     >
+                      <span data-hoy={isSameDay(dia, hoy) ? "" : undefined} className={`calendario-numero mx-auto mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${isSameDay(dia, hoy) ? "border-2 border-acento font-semibold text-acento" : ""} ${!delMes ? "text-tenue opacity-60" : ""}`}>{format(dia, "d")}</span>
                       {delMes && (
                         <>
-                          <span className={`mx-auto mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${isSameDay(dia, hoy) ? "border-2 border-acento font-semibold text-acento" : ""}`}>{format(dia, "d")}</span>
                           <div className="min-h-0 space-y-0.5 overflow-hidden">
                             {delDia.slice(0, visibles).map((e) => (
                               <ChipMes key={e.clave} tarea={e.tarea} fecha={e.fecha} esOcurrencia={e.esOcurrencia} idArrastre={e.esOcurrencia ? `ocurrencia:${e.clave}` : undefined} alAbrir={() => abrir(e.tarea.id)} />
@@ -483,7 +484,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
           {activa && <div className="flex w-44 items-center gap-1 rounded border border-acento bg-panel px-1.5 py-0.5 text-xs shadow-lg">{contenidoChip(activa, activa.vence ? parseISO(activa.vence) : null, false)}</div>}
         </DragOverlay>
       </DndContext>
-      {!EN_WIDGET && <EnlaceAjustesWidget id="calendario" clase="hidden lg:block px-5 pt-1 pb-2" />}
+      {!EN_WIDGET && <EnlaceAjustesWidget id="calendario" clase={modo === "mes" ? "px-4 pt-1 pb-3 sm:px-5" : "hidden lg:block px-5 pt-1 pb-2"} />}
 
       {creacion && <DialogoNuevaTarea creacion={creacion} alCerrar={() => {
         setCreacion(null);

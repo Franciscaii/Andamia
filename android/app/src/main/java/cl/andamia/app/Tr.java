@@ -65,6 +65,8 @@ final class Tr {
             { "Eliminar", "Delete" },
             { "Cancelar", "Cancel" },
             { "Subir tarea", "Move task up" },
+            { "Marcar como hecho", "Mark as done" },
+            { "Marcar como pendiente", "Mark as pending" },
             { "Bajar tarea", "Move task down" },
             { "Guardar", "Save" },
             { "Crear tarea", "Create task" },

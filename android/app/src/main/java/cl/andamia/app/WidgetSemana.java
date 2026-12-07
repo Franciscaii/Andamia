@@ -212,13 +212,19 @@ public class WidgetSemana extends AppWidgetProvider {
         vista.setTextColor(R.id.semana_mes, texto);
         vista.setTextColor(R.id.semana_atras, texto);
         vista.setTextColor(R.id.semana_adelante, texto);
+        int controles = FabricaListaHoy.mezcla(texto, 12, FabricaListaHoy.color(contexto, R.color.widget_fondo));
+        TemaWidget.tenirFondo(vista, R.id.semana_periodo, suave);
+        TemaWidget.tenirFondo(vista, R.id.semana_atras, controles);
+        TemaWidget.tenirFondo(vista, R.id.semana_adelante, controles);
+
+        TemaWidget.tenirFondo(vista, R.id.semana_tira, suave);
 
         // Filtros: el elegido con el acento del tema.
         TemaWidget.tenirFondo(vista, R.id.semana_filtros, suave);
         for (int i = 0; i < FILTROS.length; i++) {
             boolean elegido = FILTROS[i].equals(filtro);
-            vista.setInt(BOTONES_FILTRO[i], "setBackgroundResource", elegido ? R.drawable.widget_filtro_elegido : R.drawable.widget_nada);
-            if (elegido) TemaWidget.tenirFondo(vista, BOTONES_FILTRO[i], acento);
+            vista.setInt(BOTONES_FILTRO[i], "setBackgroundResource", R.drawable.widget_filtro_elegido);
+            TemaWidget.tenirFondo(vista, BOTONES_FILTRO[i], elegido ? acento : controles);
             vista.setTextColor(BOTONES_FILTRO[i], elegido ? sobreAcento : texto);
             vista.setOnClickPendingIntent(BOTONES_FILTRO[i], accion(contexto, idWidget, "filtro", FILTROS[i], 10 + i));
         }
@@ -239,18 +245,18 @@ public class WidgetSemana extends AppWidgetProvider {
                 boolean esElegido = inicio + i == elegida;
                 boolean esHoy = hoy.equals(fecha);
                 vista.setTextViewText(NOMBRES[i], d.optString("nombre"));
-                vista.setTextColor(NOMBRES[i], esHoy ? acento : tenue);
+                vista.setTextColor(NOMBRES[i], esElegido ? sobreAcento : esHoy ? acento : tenue);
                 vista.setTextViewText(NUMEROS[i], String.valueOf(d.optInt("numero")));
-                vista.setInt(NUMEROS[i], "setBackgroundResource", esElegido ? R.drawable.widget_circulo_dia : R.drawable.widget_nada);
-                if (esElegido) TemaWidget.tenirFondo(vista, NUMEROS[i], acento);
+                vista.setInt(DIAS[i], "setBackgroundResource", esElegido ? R.drawable.widget_filtro_elegido : R.drawable.widget_nada);
+                if (esElegido) TemaWidget.tenirFondo(vista, DIAS[i], acento);
                 vista.setTextColor(NUMEROS[i], esElegido ? sobreAcento : esHoy ? acento : texto);
-                vista.setTextColor(PUNTOS[i], tenue);
+                vista.setTextColor(PUNTOS[i], esElegido ? sobreAcento : tenue);
                 vista.setViewVisibility(PUNTOS[i], tieneAlgo(d, filtro) ? View.VISIBLE : View.INVISIBLE);
                 vista.setOnClickPendingIntent(DIAS[i], accion(contexto, idWidget, "dia", fecha, i));
             }
             JSONObject dia = dias.optJSONObject(elegida);
             if (dia != null) {
-                vista.setTextViewText(R.id.semana_mes, mayuscula(dia.optString("mes")));
+                vista.setTextViewText(R.id.semana_mes, mayuscula(dia.optString("mes").split(" ")[0]));
                 direccion = "andamia://dia/" + dia.optString("fecha");
             }
             // Flechas: mismo día de la semana anterior o siguiente, si la app la mandó.

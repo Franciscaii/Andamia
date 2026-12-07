@@ -51,7 +51,10 @@ export function FilaEvento({ evento, abierta, arrastre }: { evento: Tarea; abier
         onClick={() => alternarTarea(SECCION, evento.id)}
         onPointerDown={arrastre?.alPresionar}
         className={`flex w-full items-center gap-2 rounded-md border-l-4 px-3 py-1.5 text-left text-sm ${arrastre ? "cursor-grab touch-none" : ""} ${abierta ? "ring-2 ring-acento" : ""}`}
-        style={estiloEvento(evento.colorEvento)}
+        style={{ ...estiloEvento(evento.colorEvento),
+          "--color-evento-semana": evento.colorEvento ?? "var(--evento)",
+          "--texto-evento-semana": evento.colorEvento && !colorOscuro(evento.colorEvento) ? "#172033" : "#fff",
+        } as CSSProperties}
       >
         <span className="min-w-0 flex-1 truncate font-medium">{evento.titulo || "Sin título"}</span>
         {hora(evento) && <span className="shrink-0 text-xs text-tenue tabular-nums">{hora(evento)}</span>}
@@ -88,7 +91,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
   const pildora = etiqueta && (
     <span
       className={`truncate rounded-full border px-2 py-0.5 text-xs font-medium ${estrecha ? "max-w-full leading-4" : "max-w-[40%] shrink-0"}`}
-      style={{ color: etiqueta.color, borderColor: etiqueta.color, background: `color-mix(in srgb, ${etiqueta.color} 14%, transparent)` }}
+      style={{ "--color-etiqueta-semana": etiqueta.color, color: etiqueta.color, borderColor: etiqueta.color, background: `color-mix(in srgb, ${etiqueta.color} 14%, transparent)` } as CSSProperties}
     >
       {etiqueta.nombreVisible}
     </span>
@@ -100,7 +103,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
       style={arrastre?.estilo}
       {...arrastre?.fila}
       data-testid="fila-tarea"
-      className={`flex items-start gap-2.5 rounded-lg py-2 ${arrastre ? "cursor-grab pr-2 pl-0.5 select-none [-webkit-touch-callout:none]" : "px-2"} ${abierta ? "bg-acento-suave" : "hover:bg-suave"} ${arrastre?.arrastrando ? "relative z-10 bg-panel shadow-lg" : ""}`}
+      className={`semana-tarea flex items-start gap-2.5 rounded-lg py-2 ${arrastre ? "cursor-grab pr-2 pl-0.5 select-none [-webkit-touch-callout:none]" : "px-2"} ${abierta ? "bg-acento-suave" : "hover:bg-suave"} ${arrastre?.arrastrando ? "relative z-10 bg-panel shadow-lg" : ""}`}
     >
       {arrastre && (
         <button type="button" aria-label={`Mover ${tarea.titulo}`} title="Arrastra para subir o bajar" className="-mr-1.5 shrink-0 cursor-grab touch-none rounded p-0.5 leading-none text-tenue opacity-60 hover:opacity-100" {...arrastre.asa}>
@@ -132,7 +135,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
                 style={{ borderColor: COLOR_NIVEL[dificultad], background: `color-mix(in srgb, ${COLOR_NIVEL[dificultad]} 22%, transparent)` }}
               >
                 <ICONO_DIFICULTAD size={11} aria-hidden style={{ color: COLOR_NIVEL[dificultad] }} />
-                {NOMBRE_NIVEL[dificultad]}
+                <span className="semana-dificultad-nombre">{NOMBRE_NIVEL[dificultad]}</span>
               </span>
             )}
             {hora(tarea) && <span className="text-tenue tabular-nums">{hora(tarea)}</span>}
@@ -140,8 +143,17 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
             {estrecha && pildora}
           </span>
         )}
+        {!estrecha && pildora && <span className="semana-etiqueta-inferior hidden">{pildora}</span>}
       </button>
-      {!estrecha && pildora}
+      {!estrecha && pildora && <span className="semana-etiqueta-lateral contents">{pildora}</span>}
+      {!hecha && dificultad !== "ninguna" && (
+        <span className="semana-nivel-movil hidden" style={{ color: COLOR_NIVEL[dificultad] }} aria-hidden>
+          <ICONO_DIFICULTAD size={15} />
+          <span className="semana-barras-nivel">
+            {[1, 2, 3].map((nivel) => <i key={nivel} data-lleno={nivel <= (dificultad === "alta" ? 3 : dificultad === "media" ? 2 : 1) ? "" : undefined} />)}
+          </span>
+        </span>
+      )}
     </li>
   );
 }
@@ -276,7 +288,8 @@ function BarraProgreso({ hechas, total, porcentaje }: { hechas: number; total: n
         <div className="h-full rounded-full bg-acento transition-[width]" style={{ width: `${porcentaje}%` }} />
       </div>
       <span className="shrink-0 text-xs text-tenue tabular-nums">
-        {hechas}/{total} ({porcentaje}%)
+        <span className="semana-avance-total">{hechas}/{total} ({porcentaje}%)</span>
+        <span className="semana-avance-porcentaje hidden">{porcentaje}%</span>
       </span>
     </div>
   );
@@ -453,25 +466,37 @@ function colorOscuro(color: string): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
 }
 
-/** Los hábitos que tocan un día: el nombre y su interruptor. Se completa arrastrando el círculo, en el celular y en el computador. */
+/** Los hábitos del día se marcan con un toque en el celular y con el interruptor en el escritorio. */
 function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha?: boolean }) {
-  const [abierto, setAbierto] = useState(false);
+  const esEscritorio = useEsEscritorio();
+  const celular = !esEscritorio && !estrecha && !EN_WIDGET;
+  const [abierto, setAbierto] = useState(() => celular && localStorage.getItem("andamia-semana-habitos") !== "cerrado");
   const habitos = useTienda((s) => s.habitos);
   const registros = useTienda((s) => s.registros);
   const registrarHabito = useTienda((s) => s.registrarHabito);
-  // En el celular el interruptor va a lo ancho de la fila; en el computador tiene un largo fijo y en las columnas de 7 días ocupa la columna.
-  const esEscritorio = useEsEscritorio();
-  const celular = !esEscritorio && !estrecha;
   const delDia = habitosDelDia(habitos, registros, dia, ahora);
   if (!delDia.length) return null;
   const fecha = claveDia(dia);
-  // Todos los días con al menos un hábito (en el celular y en el computador) los muestran dentro del desplegable.
-  const conDesplegable = true;
   const lista = (
-    // En la vista de un día van de a dos por fila, para aprovechar el ancho.
-    <ul aria-label="Hábitos" className={estrecha ? "space-y-1" : conDesplegable ? "mt-1 grid grid-cols-2 gap-1" : "mb-3 grid grid-cols-2 gap-1"}>
+    <ul aria-label="Hábitos" className={celular ? "semana-habitos-movil" : estrecha ? "space-y-1" : "mt-1 grid grid-cols-2 gap-1"}>
       {delDia.map(({ habito: h, estado, marcable }) => {
         const hecho = estado === "hecho";
+        const marcar = (valor: boolean, origen?: { x: number; y: number }) => {
+          if (valor && h.confeti !== false) lanzarConfeti(origen);
+          void registrarHabito(h.id, fecha, valor ? { estado: "hecho", valor: h.metaDiaria } : null);
+        };
+        if (celular) return (
+          <li key={h.id} data-testid="habito-semana">
+            <button type="button" aria-pressed={hecho} disabled={!marcable} title={h.nombre}
+              style={hecho ? { backgroundColor: h.color, color: colorOscuro(h.color) ? "#fff" : "#172033" } : undefined}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                marcar(!hecho, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+              }}>
+              {h.nombre}
+            </button>
+          </li>
+        );
         // Letra negra (la del tema); si el color elegido es oscuro, el fondo toma ese color y la letra va clara.
         const oscuro = colorOscuro(h.color);
         const [fuerte, suave] = oscuro ? [85, 70] : [24, 8];
@@ -489,30 +514,29 @@ function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha
               marcable={marcable}
               pequeno={estrecha}
               clase={estrecha ? "w-full shrink-0" : celular ? "min-w-0 flex-1" : "max-w-64 min-w-0 flex-1"}
-              alCambiar={(v, origen) => {
-                if (v && h.confeti !== false) lanzarConfeti(origen);
-                void registrarHabito(h.id, fecha, v ? { estado: "hecho", valor: h.metaDiaria } : null);
-              }}
+              alCambiar={marcar}
             />
           </li>
         );
       })}
     </ul>
   );
-  if (!conDesplegable) return lista;
-  // Como en su dibujo: cerrado es una barra "Hábitos" con ▵; abierto es un marco con "Hábitos" y ▿ y los hábitos dentro.
+
   return (
-    <div className="mb-1 overflow-hidden rounded-xl border border-borde bg-panel shadow-sm">
+    <div className="semana-habitos-tarjeta mb-1 overflow-hidden rounded-xl border border-borde bg-panel shadow-sm">
       <button
         type="button"
         aria-expanded={abierto}
         aria-label="Hábitos"
-        onClick={() => setAbierto(!abierto)}
+        onClick={() => {
+          if (celular) localStorage.setItem("andamia-semana-habitos", abierto ? "cerrado" : "abierto");
+          setAbierto(!abierto);
+        }}
         className={`flex w-full items-center ${estrecha ? "gap-1 px-1.5 py-1 text-[11px]" : `gap-2 text-sm ${EN_WIDGET ? "px-4 py-1" : "px-4 py-2 lg:py-1"}`} font-semibold`}
       >
         <Flame size={estrecha ? 12 : 16} className="text-texto" />
         <span className="flex-1 text-left">Hábitos</span>
-        <span className={`ml-auto flex items-center justify-center rounded-full bg-suave ${estrecha ? "h-4 w-4" : "h-6 w-6"}`}>{abierto ? <ChevronDown size={estrecha ? 11 : 16} /> : <ChevronUp size={estrecha ? 11 : 16} />}</span>
+        <span className={`ml-auto flex items-center justify-center rounded-full bg-suave ${estrecha ? "h-4 w-4" : "h-6 w-6"}`}>{abierto === celular ? <ChevronUp size={estrecha ? 11 : 16} /> : <ChevronDown size={estrecha ? 11 : 16} />}</span>
       </button>
       {abierto && <div className={estrecha ? "px-0 pb-1" : "px-2 pb-2"}>{lista}</div>}
     </div>
@@ -536,7 +560,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
   return (
     <>
       {verEventos && contenido.eventos.length > 0 && (
-        <ul aria-label="Eventos" className="mb-1 space-y-1">
+        <ul aria-label="Eventos" className="semana-eventos mb-1 space-y-1">
           {contenido.eventos.map((e) => (
             <EventoArrastrable key={e.id} evento={e} abierta={e.id === tareaAbierta} dia={claveDia(dia)} />
           ))}
@@ -549,7 +573,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
       {verTareas && (!compacto || contenido.tareas.length > 0) && (
         <div data-testid="tarjeta-tareas" className="overflow-hidden rounded-xl border border-borde bg-panel">
           <section aria-label="Tareas del día" className={`px-2 ${EN_WIDGET ? "pt-2 pb-1" : "pt-3 pb-2 lg:pt-2 lg:pb-1"}`}>
-            <div className="px-2">
+            <div className="semana-avance px-2">
               <h2 className="flex items-center gap-1.5 text-sm font-semibold"><ClipboardCheck size={16} aria-hidden className="text-texto" />{esHoy ? "Tareas hoy" : "Tareas del día"}</h2>
               <BarraProgreso {...contenido.progreso} />
             </div>
@@ -633,6 +657,7 @@ function BotonDia({ dia, activo, ahora, alElegir }: { dia: Date; activo: boolean
       aria-label={format(dia, "EEEE d 'de' MMMM", { locale: es })}
       onClick={alElegir}
       data-testid="boton-dia"
+      data-dia-activo={activo ? "" : undefined}
       className={`flex flex-col items-center gap-0.5 rounded-lg py-1 hover:bg-suave ${isOver ? "bg-acento-suave ring-2 ring-acento" : ""}`}
     >
       <span className={`text-xs ${esHoy ? "font-semibold text-acento" : "text-texto"}`}>{nombreCortoDia(dia)}</span>
@@ -865,11 +890,11 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
     return false;
   });
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className={`flex min-h-0 flex-1 flex-col ${!esEscritorio && !EN_WIDGET ? "semana-movil" : ""}`}>
       <ArrastreSemana ahora={ahora}>
       <header data-widget-cabecera className={`px-4 sm:px-6 ${EN_WIDGET ? "pt-1 pb-1 pr-16 sm:pr-16" : "pt-4 pb-2"}`}>
         <div className={`flex items-center ${esEscritorio ? "gap-2" : "gap-1 min-[450px]:gap-2"}`}>
-          <div className={`flex shrink-0 items-center ${esEscritorio ? "-my-1 rounded-lg border border-borde bg-panel p-0.5" : ""}`}>
+          <div className={`agenda-periodo flex shrink-0 items-center ${esEscritorio ? "-my-1 rounded-lg border border-borde bg-panel p-0.5" : ""}`}>
             <button type="button" aria-label={verMes ? "Mes anterior" : "Semana anterior"} className="rounded-md border border-borde bg-panel p-0.5 text-texto hover:bg-suave min-[450px]:p-1" onClick={() => mover(-1)}>
               <ChevronLeft size={18} />
             </button>
@@ -900,7 +925,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
               ))}
             </div>
           )}
-          <div role="group" aria-label="Mostrar" className={`${esEscritorio ? "" : "ml-auto "}flex shrink-0 gap-0.5 rounded-md bg-suave p-0.5`}>
+          <div role="group" aria-label="Mostrar" className={`agenda-filtros ${esEscritorio ? "" : "ml-auto "}flex shrink-0 gap-0.5 rounded-md bg-suave p-0.5`}>
             {FILTROS.map((f) => (
               <button
                 key={f.id}
@@ -938,7 +963,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                 ))}
               </div>
             ) : (
-              <div className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Días de la semana">
+              <div className="semana-dias mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Días de la semana">
                 {dias.map((d) => (
                   <BotonDia key={d.toISOString()} dia={d} activo={isSameDay(d, elegido)} ahora={ahora} alElegir={() => elegirDia(d)} />
                 ))}

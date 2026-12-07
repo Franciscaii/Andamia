@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StrikethroughSpan;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
@@ -57,8 +58,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         /** Tarjeta a la que pertenece (0 = ninguna) y su lugar en ella. */
         int grupo;
         int tarjeta;
-        /** Hábito: el que va a su derecha en la misma fila (de a dos por fila), si hay. */
-        Fila par;
+        List<Fila> fichas;
     }
 
     private final Context contexto;
@@ -104,6 +104,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             diaEsHoy = hoy.equals(fechaDia);
 
             JSONArray eventos = datos.optJSONArray("eventos");
+            List<Fila> listaEventos = new ArrayList<>();
             // Los eventos de otro día ya pasaron.
             if (eventos != null && !deOtroDia && conEventos) {
                 for (int i = 0; i < eventos.length(); i++) {
@@ -114,9 +115,11 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                     f.titulo = e.optString("titulo");
                     f.detalle = e.optString("hora");
                     f.color = e.optString("color");
-                    filas.add(f);
+                    listaEventos.add(f);
                 }
             }
+            if (semana) agregarFichas(listaEventos, TIPO_EVENTO, 4);
+            else filas.addAll(listaEventos);
 
             // Hábitos del día, después de los eventos: cada uno con su píldora para marcarlo.
             JSONArray habitos = conHabitos ? datos.optJSONArray("habitos") : null;
@@ -140,6 +143,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                 boolean desplegable = semana && !lista.isEmpty();
                 boolean abierto = !desplegable || DatosWidget.habitosAbiertos(contexto, idWidget);
                 if (desplegable) {
+                    if (!filas.isEmpty()) agregarEspacio();
                     Fila cab = new Fila();
                     cab.tipo = TIPO_DESPLEGABLE;
                     cab.titulo = Tr.t(contexto, "Hábitos");
@@ -148,20 +152,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                     cab.grupo = 3;
                     filas.add(cab);
                 }
-                if (abierto) {
-                    // De a dos por fila, como en la Semana de la app.
-                    Fila izquierda = null;
-                    for (Fila f : lista) {
-                        f.grupo = 3;
-                        if (izquierda == null) {
-                            filas.add(f);
-                            izquierda = f;
-                        } else {
-                            izquierda.par = f;
-                            izquierda = null;
-                        }
-                    }
-                }
+                if (abierto) agregarFichas(lista, TIPO_HABITO, 3);
             }
 
             List<Fila> deTareas = new ArrayList<>();
@@ -200,7 +191,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                 progreso.grupo = 1;
                 filas.add(progreso);
             }
-            // Pendientes primero; las completadas abajo, bajo "Completadas" (en la Semana, en su propia tarjeta).
+            // Las completadas se muestran debajo de las pendientes, con un separador.
             boolean conSeccion = false;
             Fila pendienteAnterior = null;
             for (Fila f : deTareas) if (!f.hecha) {
@@ -213,14 +204,13 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             for (Fila f : deTareas) {
                 if (!f.hecha) continue;
                 if (!conSeccion) {
-                    if (semana) agregarEspacio();
                     Fila seccion = new Fila();
                     seccion.tipo = TIPO_SECCION;
-                    seccion.grupo = 2;
+                    seccion.grupo = semana ? 1 : 2;
                     filas.add(seccion);
                     conSeccion = true;
                 }
-                f.grupo = 2;
+                f.grupo = semana ? 1 : 2;
                 filas.add(f);
             }
             if (semana) {
@@ -236,6 +226,16 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             filas.clear();
             hechas = 0;
             total = 0;
+        }
+    }
+
+    private void agregarFichas(List<Fila> fichas, int tipo, int grupo) {
+        for (int i = 0; i < fichas.size(); i += 4) {
+            Fila fila = new Fila();
+            fila.tipo = tipo;
+            fila.grupo = grupo;
+            fila.fichas = fichas.subList(i, Math.min(i + 4, fichas.size()));
+            filas.add(fila);
         }
     }
 
@@ -272,7 +272,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     @Override public void onDestroy() { filas.clear(); }
     @Override public int getCount() { return filas.size(); }
     @Override public RemoteViews getLoadingView() { return new RemoteViews(contexto.getPackageName(), R.layout.widget_cargando); }
-    @Override public int getViewTypeCount() { return 8; }
+    @Override public int getViewTypeCount() { return 9; }
     @Override public long getItemId(int posicion) { return posicion; }
     @Override public boolean hasStableIds() { return false; }
 
@@ -325,57 +325,61 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         return vista;
     }
 
-    /** Dos hábitos del día: su nombre y la píldora que lo marca hecho (o lo desmarca) sin abrir la app. */
-    private RemoteViews filaHabitos(Fila f) {
-        RemoteViews fila = new RemoteViews(contexto.getPackageName(), R.layout.widget_habitos_par);
-        celdaHabito(fila, f, R.id.a_fila, R.id.a_fondo, R.id.a_titulo, R.id.a_marca, R.id.a_perilla_izq, R.id.a_perilla_der);
-        if (f.par != null) {
-            fila.setViewVisibility(R.id.b_fila, View.VISIBLE);
-            celdaHabito(fila, f.par, R.id.b_fila, R.id.b_fondo, R.id.b_titulo, R.id.b_marca, R.id.b_perilla_izq, R.id.b_perilla_der);
-        } else {
-            // Un hábito solo en la fila ocupa todo el ancho.
-            fila.setViewVisibility(R.id.b_fila, View.GONE);
-        }
-        enTarjeta(fila, R.id.par_fila, f);
-        return fila;
-    }
-
     /** pct% de un color y el resto de otro (como color-mix de la app). */
     static int mezcla(int a, int pct, int b) {
         float p = pct / 100f;
         return Color.rgb(Math.round(Color.red(a) * p + Color.red(b) * (1 - p)), Math.round(Color.green(a) * p + Color.green(b) * (1 - p)), Math.round(Color.blue(a) * p + Color.blue(b) * (1 - p)));
     }
 
-    /** Una mitad de la fila de hábitos: un hábito con su interruptor. */
-    private void celdaHabito(RemoteViews vista, Fila f, int idFila, int idFondo, int idTitulo, int idMarca, int idIzq, int idDer) {
-        TemaWidget.letra(vista, idTitulo, 14);
-        int propio = color(contexto, R.color.widget_acento);
-        try {
-            if (!f.color.isEmpty()) propio = Color.parseColor(f.color);
-        } catch (IllegalArgumentException e) {
-            // Color desconocido: queda el acento.
+    private RemoteViews filaFichas(Fila fila) {
+        RemoteViews vista = new RemoteViews(contexto.getPackageName(), R.layout.widget_fichas_semana);
+        enTarjeta(vista, R.id.fichas_semana, fila);
+        vista.removeAllViews(R.id.fichas_semana);
+        boolean habito = fila.tipo == TIPO_HABITO;
+        int texto = color(contexto, R.color.widget_texto);
+        int base = color(contexto, R.color.widget_fondo);
+        int neutro = mezcla(texto, 10, base);
+        for (Fila f : fila.fichas) {
+            RemoteViews ficha = new RemoteViews(contexto.getPackageName(), R.layout.widget_ficha_semana);
+            int propio = color(contexto, habito ? R.color.widget_acento : R.color.widget_evento);
+            try {
+                if (!f.color.isEmpty()) propio = Color.parseColor(f.color);
+            } catch (IllegalArgumentException ignorado) {
+                // Usa el color del tema.
+            }
+            int relleno = habito ? (f.hecha ? propio : neutro) : mezcla(propio, 86, base);
+            int letra = habito && !f.hecha ? texto : textoSobre(relleno);
+            TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, relleno);
+            TemaWidget.letra(ficha, R.id.ficha_nombre, 13);
+            ficha.setTextColor(R.id.ficha_nombre, letra);
+            ficha.setTextViewText(R.id.ficha_nombre, f.titulo);
+            ficha.setViewVisibility(R.id.ficha_franja, habito ? View.GONE : View.VISIBLE);
+            ficha.setInt(R.id.ficha_franja, "setBackgroundColor", mezcla(propio, 65, Color.BLACK));
+            ficha.setViewVisibility(R.id.ficha_editar, habito ? View.VISIBLE : View.GONE);
+            ficha.setTextColor(R.id.ficha_editar, letra);
+            if (habito) {
+                ficha.setContentDescription(R.id.ficha_editar, Tr.t("Editar hábito") + ": " + f.titulo);
+                ficha.setOnClickFillInIntent(R.id.ficha_editar, editar("habito", f.id));
+                ficha.setContentDescription(R.id.ficha_nombre,
+                        Tr.t(f.hecha ? "Marcar como pendiente" : "Marcar como hecho") + ": " + f.titulo);
+                if (f.marcable) {
+                    Intent marcar = new Intent(Intent.ACTION_VIEW, new Uri.Builder().scheme("andamia")
+                            .authority("habito").appendPath(f.id).appendPath(f.fecha)
+                            .appendPath(f.hecha ? "0" : "1").build());
+                    ficha.setOnClickFillInIntent(R.id.ficha_nombre, marcar);
+                }
+            } else {
+                ficha.setOnClickFillInIntent(R.id.ficha_nombre, editar("evento", f.id));
+                if (!f.detalle.isEmpty()) ficha.setContentDescription(R.id.ficha_nombre, f.titulo + ", " + f.detalle);
+            }
+            vista.addView(R.id.fichas_semana, ficha);
         }
-        vista.setTextViewText(idTitulo, f.titulo);
-        // Como en la app: el óvalo toma el color del hábito (borde más fuerte, relleno suave); si el color es oscuro, el relleno va fuerte y la letra clara.
-        int base = color(contexto, R.color.widget_fondo) | 0xFF000000;
-        boolean oscuro = (0.299 * Color.red(propio) + 0.587 * Color.green(propio) + 0.114 * Color.blue(propio)) < 110;
-        vista.setTextColor(idTitulo, oscuro ? Color.WHITE : color(contexto, R.color.widget_texto));
-        TemaWidget.tenirFondo(vista, idFila, mezcla(propio, 55, base));
-        TemaWidget.tenirFondo(vista, idFondo, mezcla(propio, oscuro ? 78 : 16, base));
-        // Interruptor: hecho = riel del color del hábito y la perilla con su ✓ a la derecha; sin marcar = riel apagado y perilla a la izquierda.
-        float densidad = contexto.getResources().getDisplayMetrics().density;
-        int perilla = f.hecha ? idDer : idIzq;
-        vista.setViewVisibility(idIzq, f.hecha ? View.GONE : View.VISIBLE);
-        vista.setViewVisibility(idDer, f.hecha ? View.VISIBLE : View.GONE);
-        vista.setImageViewBitmap(perilla, Dibujos.perilla(densidad, f.hecha, propio));
-        if (!f.marcable) vista.setInt(perilla, "setImageAlpha", 120);
-        TemaWidget.tenirFondo(vista, idMarca, f.hecha ? propio : mezcla(propio, f.marcable ? 42 : 25, Color.WHITE));
-        if (f.marcable) {
-            Intent marcar = new Intent();
-            marcar.setData(Uri.parse("andamia://habito/" + Uri.encode(f.id) + "/" + f.fecha + "/" + (f.hecha ? "0" : "1")));
-            vista.setOnClickFillInIntent(idMarca, marcar);
-        }
-        vista.setOnClickFillInIntent(idFila, semana ? editar("habito", f.id) : abrirDia());
+        return vista;
+    }
+
+    private static int textoSobre(int fondo) {
+        double brillo = 0.299 * Color.red(fondo) + 0.587 * Color.green(fondo) + 0.114 * Color.blue(fondo);
+        return brillo < 145 ? Color.WHITE : 0xFF172033;
     }
 
     /** En el widget Semana, tocar una tarea, un evento o un hábito abre su ventana para editarlo o borrarlo. */
@@ -384,6 +388,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         vista.setViewVisibility(control, disponible ? View.VISIBLE : View.INVISIBLE);
         vista.setContentDescription(control, Tr.t(subir ? "Subir tarea" : "Bajar tarea"));
         vista.setTextColor(control, color(contexto, R.color.widget_texto));
+        TemaWidget.tenirFondo(vista, control, color(contexto, R.color.widget_barra_fondo));
         if (disponible) {
             Intent mover = new Intent(Intent.ACTION_VIEW, new Uri.Builder()
                     .scheme("andamia").authority("ordenar").appendPath(fechaDia).appendPath(f.id)
@@ -407,16 +412,17 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     }
 
     private RemoteViews filaProgreso() {
-        RemoteViews vista = new RemoteViews(contexto.getPackageName(), R.layout.widget_progreso);
+        RemoteViews vista = new RemoteViews(contexto.getPackageName(), semana ? R.layout.widget_progreso_semana : R.layout.widget_progreso);
         TemaWidget.letra(vista, R.id.progreso_titulo, 13);
         TemaWidget.letra(vista, R.id.progreso_texto, 13);
         int porcentaje = total == 0 ? 0 : Math.round(hechas * 100f / total);
         vista.setProgressBar(R.id.progreso_barra, 100, porcentaje, false);
         TemaWidget.barra(contexto, vista, R.id.progreso_barra);
+        if (semana) TemaWidget.tenirFondo(vista, R.id.progreso_panel, color(contexto, R.color.widget_barra_fondo));
         vista.setTextColor(R.id.progreso_titulo, color(contexto, R.color.widget_texto));
-        vista.setInt(R.id.progreso_icono, "setColorFilter", color(contexto, R.color.widget_texto));
+        if (!semana) vista.setInt(R.id.progreso_icono, "setColorFilter", color(contexto, R.color.widget_texto));
         vista.setTextColor(R.id.progreso_texto, color(contexto, R.color.widget_texto_tenue));
-        vista.setTextViewText(R.id.progreso_texto, hechas + "/" + total + " (" + porcentaje + "%)");
+        vista.setTextViewText(R.id.progreso_texto, semana ? porcentaje + "%" : hechas + "/" + total + " (" + porcentaje + "%)");
         vista.setTextViewText(R.id.progreso_titulo, Tr.t(contexto, !semana || diaEsHoy ? "Tareas hoy" : "Tareas del día"));
         Intent abrir = new Intent();
         abrir.setData(Uri.parse(semana && !fechaDia.isEmpty() ? "andamia://dia/" + fechaDia : "andamia://hoy"));
@@ -425,12 +431,17 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     }
 
     static RemoteViews filaTarea(Context contexto, Fila f) {
+        return filaTarea(contexto, f, false);
+    }
+
+    private static RemoteViews filaTarea(Context contexto, Fila f, boolean semana) {
         RemoteViews vista = new RemoteViews(contexto.getPackageName(), R.layout.widget_fila);
         vista.setViewVisibility(R.id.fila_orden, View.GONE);
         TemaWidget.letra(vista, R.id.fila_titulo, 15);
         TemaWidget.letra(vista, R.id.fila_importancia, 11);
         TemaWidget.letra(vista, R.id.fila_detalle, 12);
-        TemaWidget.letra(vista, R.id.fila_etiqueta, 12);
+        int etiqueta = semana ? R.id.fila_etiqueta_inferior : R.id.fila_etiqueta;
+        TemaWidget.letra(vista, etiqueta, 12);
 
         if (f.hecha) {
             SpannableString tachado = new SpannableString(f.titulo);
@@ -450,7 +461,16 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         String dificultad = nombreNivel(f.dificultad);
         vista.setTextViewText(R.id.fila_importancia, dificultad);
         vista.setTextColor(R.id.fila_importancia, colorNivel(contexto, f.dificultad));
-        vista.setViewVisibility(R.id.fila_importancia, dificultad.isEmpty() ? View.GONE : View.VISIBLE);
+        vista.setViewVisibility(R.id.fila_importancia, semana || dificultad.isEmpty() ? View.GONE : View.VISIBLE);
+        boolean verNivel = semana && !f.hecha && f.dificultad > 0;
+        vista.setViewVisibility(R.id.fila_nivel_semana, verNivel ? View.VISIBLE : View.GONE);
+        if (verNivel) {
+            SpannableString nivel = new SpannableString("▂▄▆");
+            nivel.setSpan(new ForegroundColorSpan(colorNivel(contexto, f.dificultad)), 0, Math.min(3, f.dificultad), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            vista.setTextViewText(R.id.fila_nivel_semana, nivel);
+            vista.setTextColor(R.id.fila_nivel_semana, color(contexto, R.color.widget_texto_tenue));
+            vista.setContentDescription(R.id.fila_nivel_semana, dificultad);
+        }
         TemaWidget.tenirFondo(vista, R.id.fila_importancia, colorNivel(contexto, f.dificultad));
 
         String detalle = f.atrasada ? (f.detalle.isEmpty() ? Tr.t(contexto, "Atrasada") : Tr.t(contexto, "Atrasada") + " · " + f.detalle) : f.detalle;
@@ -459,16 +479,18 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         vista.setTextColor(R.id.fila_detalle, color(contexto, f.atrasada ? R.color.widget_atrasada : R.color.widget_texto_tenue));
 
         // Etiqueta del ámbito, con su color.
-        vista.setTextViewText(R.id.fila_etiqueta, f.etiqueta);
-        vista.setViewVisibility(R.id.fila_etiqueta, f.etiqueta.isEmpty() ? View.GONE : View.VISIBLE);
+        vista.setTextViewText(etiqueta, f.etiqueta);
+        vista.setViewVisibility(etiqueta, f.etiqueta.isEmpty() ? View.GONE : View.VISIBLE);
+        vista.setViewVisibility(semana ? R.id.fila_etiqueta : R.id.fila_etiqueta_inferior, View.GONE);
         int colorEtiqueta = color(contexto, R.color.widget_texto_tenue);
         try {
             if (!f.colorEtiqueta.isEmpty()) colorEtiqueta = Color.parseColor(f.colorEtiqueta);
         } catch (IllegalArgumentException e) {
             // Color desconocido: se queda el gris.
         }
-        vista.setTextColor(R.id.fila_etiqueta, colorEtiqueta);
-        TemaWidget.tenirFondo(vista, R.id.fila_etiqueta, colorEtiqueta);
+        int fondoEtiqueta = semana ? mezcla(colorEtiqueta, f.hecha ? 55 : 82, color(contexto, R.color.widget_fondo)) : colorEtiqueta;
+        vista.setTextColor(etiqueta, semana ? textoSobre(fondoEtiqueta) : colorEtiqueta);
+        TemaWidget.tenirFondo(vista, etiqueta, fondoEtiqueta);
 
         if (!f.hecha) {
             Intent marcar = new Intent();
@@ -489,19 +511,16 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         Fila f = filas.get(posicion);
         switch (f.tipo) {
             case TIPO_EVENTO: {
-                RemoteViews vista = filaEvento(contexto, f);
-                if (semana) vista.setOnClickFillInIntent(R.id.evento_fila, editar("evento", f.id));
-                return vista;
+                return semana ? filaFichas(f) : filaEvento(contexto, f);
             }
-            case TIPO_HABITO: return filaHabitos(f);
+            case TIPO_HABITO: return filaFichas(f);
             case TIPO_DESPLEGABLE: {
                 RemoteViews cab = new RemoteViews(contexto.getPackageName(), R.layout.widget_habitos_cab);
                 TemaWidget.letra(cab, R.id.cab_titulo, 13);
                 cab.setTextViewText(R.id.cab_titulo, f.titulo);
-                cab.setInt(R.id.cab_icono, "setColorFilter", color(contexto, R.color.widget_texto));
+                cab.setViewVisibility(R.id.cab_icono, View.GONE);
                 cab.setTextColor(R.id.cab_titulo, color(contexto, R.color.widget_texto));
-                // Flecha como en la app: abierto ⌄, cerrado ⌃, dentro de un círculo suave.
-                cab.setImageViewResource(R.id.cab_flecha, f.hecha ? R.drawable.ic_chevron_abajo : R.drawable.ic_chevron_arriba);
+                cab.setImageViewResource(R.id.cab_flecha, f.hecha ? R.drawable.ic_chevron_arriba : R.drawable.ic_chevron_abajo);
                 cab.setInt(R.id.cab_flecha, "setColorFilter", color(contexto, R.color.widget_texto));
                 TemaWidget.tenirFondo(cab, R.id.cab_flecha, mezcla(color(contexto, R.color.widget_texto), 12, color(contexto, R.color.widget_evento_suave)));
                 enTarjeta(cab, R.id.cab_fila, f);
@@ -528,14 +547,16 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             case TIPO_SECCION: {
                 RemoteViews seccion = new RemoteViews(contexto.getPackageName(), R.layout.widget_seccion);
                 Tr.texto(seccion, R.id.seccion_titulo, "Completadas");
+                seccion.setViewVisibility(R.id.seccion_linea, semana ? View.VISIBLE : View.GONE);
+                seccion.setInt(R.id.seccion_linea, "setBackgroundColor", color(contexto, R.color.widget_texto_tenue));
                 TemaWidget.letra(seccion, R.id.seccion_titulo, 13);
                 seccion.setTextColor(R.id.seccion_titulo, color(contexto, semana ? R.color.widget_texto : R.color.widget_texto_tenue));
-                enTarjeta(seccion, R.id.seccion_titulo, f);
+                enTarjeta(seccion, R.id.seccion_raiz, f);
                 seccion.setOnClickFillInIntent(R.id.seccion_titulo, abrirDia());
                 return seccion;
             }
             default: {
-                RemoteViews vista = filaTarea(contexto, f);
+                RemoteViews vista = filaTarea(contexto, f, semana);
                 enTarjeta(vista, R.id.fila_raiz, f);
                 if (semana) {
                     vista.setOnClickFillInIntent(R.id.fila_texto, editar("tarea", f.id));

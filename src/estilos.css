@@ -201,3 +201,188 @@ html.modo-widget body {
   paint-order: stroke fill;
   color: #1e2433;
 }
+
+/* Agenda de Android y pantallas angostas. Los colores conservan el tema de Andamia. */
+@media (max-width: 1023px) {
+  .semana-movil, .calendario-movil {
+    --agenda-radio: 1.25rem;
+    --agenda-sombra: 0 3px 10px color-mix(in srgb, var(--texto) 9%, transparent);
+  }
+  :is(.semana-movil, .calendario-movil) .agenda-periodo {
+    gap: .2rem;
+    padding: .2rem;
+    border-radius: .85rem;
+    background: var(--panel);
+  }
+  :is(.semana-movil, .calendario-movil) .agenda-periodo button {
+    display: grid;
+    place-items: center;
+    width: clamp(1.55rem, 6.3vw, 2.2rem);
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--suave);
+  }
+  :is(.semana-movil, .calendario-movil) .agenda-filtros {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-inline-start: 0;
+    gap: .16rem;
+    padding: .2rem;
+    border-radius: .85rem;
+  }
+  :is(.semana-movil, .calendario-movil) .agenda-filtros button {
+    flex: 1;
+    min-width: 0;
+    padding: .45rem .12rem;
+    border-radius: .62rem;
+    background: var(--panel);
+    color: var(--texto);
+    font-size: clamp(.625rem, 2.7vw, .9rem);
+  }
+  :is(.semana-movil, .calendario-movil) .agenda-filtros button[aria-pressed="true"] {
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+  .calendario-movil .calendario-mes {
+    border: 0;
+    border-radius: var(--agenda-radio);
+    box-shadow: var(--agenda-sombra);
+  }
+  .calendario-movil .calendario-nombres > div {
+    padding-block: .55rem;
+    color: var(--texto);
+    font-size: clamp(.72rem, 3.2vw, 1rem);
+  }
+  .calendario-movil .calendario-numero {
+    width: 1.7rem;
+    height: 1.7rem;
+    margin-block: .1rem .5rem;
+    border-radius: .55rem;
+    font-size: clamp(.9rem, 3.8vw, 1.25rem);
+  }
+  .calendario-movil .calendario-numero[data-hoy] {
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+  .calendario-movil [data-evento] {
+    padding: .23rem .2rem;
+    border-radius: .42rem;
+    font-size: clamp(.65rem, 2.8vw, .9rem);
+  }
+  .semana-movil .semana-dias {
+    padding: .22rem;
+    border-radius: var(--agenda-radio);
+    background: var(--panel);
+    box-shadow: var(--agenda-sombra);
+  }
+  .semana-movil .semana-dias button { padding-block: .35rem; }
+  .semana-movil .semana-dias button > span:nth-child(2) {
+    height: auto;
+    font-size: 1.08rem;
+  }
+  .semana-movil .semana-dias [data-dia-activo] {
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+  .semana-movil .semana-dias [data-dia-activo] > span { color: inherit; }
+  .semana-movil .semana-dias [data-dia-activo] > [data-testid="punto-dia"] {
+    background: currentColor;
+  }
+  .semana-movil .semana-eventos, .semana-movil [data-testid="tarjeta-tareas"],
+  .semana-movil .semana-habitos-tarjeta {
+    margin-bottom: .5rem;
+    border: 0;
+    border-radius: var(--agenda-radio);
+    box-shadow: var(--agenda-sombra);
+  }
+  .semana-movil .semana-eventos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .22rem;
+    padding: .34rem;
+    background: var(--panel);
+  }
+  .semana-movil .semana-eventos li { min-width: 0; margin: 0; }
+  .semana-movil .semana-eventos button {
+    padding-inline: .3rem;
+    border-radius: .42rem;
+    background: color-mix(in srgb, var(--color-evento-semana) 79%, var(--panel)) !important;
+    border-color: color-mix(in srgb, var(--color-evento-semana) 72%, black) !important;
+    color: var(--texto-evento-semana);
+  }
+  .semana-movil .semana-eventos button > span:nth-child(2) { display: none; }
+  .semana-habitos-movil {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .24rem;
+  }
+  .semana-habitos-movil button {
+    width: 100%;
+    min-height: 2.45rem;
+    overflow: hidden;
+    padding: .4rem .22rem;
+    border-radius: .65rem;
+    background: var(--suave);
+    color: var(--texto);
+    font-size: clamp(.65rem, 2.9vw, .94rem);
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .semana-movil .semana-avance {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .62rem;
+    border-radius: .7rem;
+    background: color-mix(in srgb, var(--suave) 65%, var(--panel));
+  }
+  .semana-movil .semana-avance h2 { flex: 0 0 auto; font-size: .91rem; }
+  .semana-movil .semana-avance h2 svg { display: none; }
+  .semana-movil [data-testid="progreso-dia"] { position: relative; flex: 1; margin: 0; }
+  .semana-movil [role="progressbar"] { height: 1.18rem; }
+  .semana-movil [data-testid="progreso-dia"] > span {
+    position: absolute;
+    inset-inline: 0;
+    text-align: center;
+    color: var(--texto);
+    pointer-events: none;
+  }
+  .semana-movil .semana-avance-total, .semana-movil .semana-etiqueta-lateral { display: none; }
+  .semana-movil .semana-avance-porcentaje { display: inline; }
+  .semana-movil .semana-etiqueta-inferior { display: flex; margin-top: .24rem; }
+  .semana-movil .semana-etiqueta-inferior > * { max-width: min(100%, 12rem); }
+  .semana-movil .semana-tarea [role="checkbox"] { width: 1.25rem; height: 1.25rem; }
+}
+
+@media (max-width: 1023px) {
+  :root:not(.dark) :is(.semana-movil, .calendario-movil) {
+    background: linear-gradient(160deg,
+      color-mix(in srgb, var(--fondo) 68%, #75c8fa),
+      color-mix(in srgb, var(--fondo) 66%, #ebb1ef));
+  }
+  :is(.semana-movil, .calendario-movil) header [data-nueva-tarea] { width: 2.1rem; height: 2.1rem; }
+  .semana-movil .semana-etiqueta-inferior > span {
+    background: color-mix(in srgb, var(--color-etiqueta-semana) 60%, var(--panel)) !important;
+    border-color: transparent !important;
+    color: var(--texto) !important;
+  }
+  .semana-movil .semana-tarea [data-testid="dificultad"] {
+    background: transparent !important;
+    border: 0;
+    padding: 0;
+  }
+  .semana-movil .semana-dificultad-nombre { font-size: .65rem; }
+}
+
+@media (max-width: 1023px) {
+  .semana-movil .semana-tarea [data-testid="dificultad"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .semana-movil .semana-nivel-movil { display: inline-flex; align-items: center; gap: .24rem; flex-shrink: 0; margin-top: .13rem; }
+  .semana-barras-nivel { display: flex; align-items: end; gap: 2px; }
+  .semana-barras-nivel i { display: block; width: 4px; height: 5px; border-radius: 1px; background: var(--borde); }
+  .semana-barras-nivel i:nth-child(2) { height: 8px; }
+  .semana-barras-nivel i:nth-child(3) { height: 11px; }
+  .semana-barras-nivel i[data-lleno] { background: currentColor; }
+}

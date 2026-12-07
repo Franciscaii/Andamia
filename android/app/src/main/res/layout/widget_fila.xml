@@ -66,6 +66,22 @@
                 android:textColor="@color/widget_texto_tenue"
                 android:textSize="12sp" />
         </LinearLayout>
+        <TextView
+            android:id="@+id/fila_etiqueta_inferior"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:visibility="gone"
+            android:background="@drawable/widget_etiqueta"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="145dp"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="2dp"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView
@@ -84,17 +100,28 @@
         android:textSize="12sp"
         android:textStyle="bold" />
 
+    <TextView
+        android:id="@+id/fila_nivel_semana"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/fila_orden"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/fila_subir"
-            android:layout_width="42dp"
-            android:layout_height="24dp"
+            android:layout_width="25dp"
+            android:layout_marginHorizontal="1dp"
+            android:background="@drawable/widget_circulo"
+            android:layout_height="25dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↑"
@@ -103,8 +130,10 @@
 
         <TextView
             android:id="@+id/fila_bajar"
-            android:layout_width="42dp"
-            android:layout_height="24dp"
+            android:layout_width="25dp"
+            android:layout_marginHorizontal="1dp"
+            android:background="@drawable/widget_circulo"
+            android:layout_height="25dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↓"

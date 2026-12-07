@@ -77,7 +77,7 @@ final class DatosWidget {
 
     /** Filtro del widget Semana: "tareas", "eventos" o "todos". */
     static boolean habitosAbiertos(Context c, int idWidget) {
-        return prefs(c).getBoolean("habitos_abiertos_" + idWidget, false);
+        return prefs(c).getBoolean("habitos_abiertos_" + idWidget, true);
     }
 
     static void alternarHabitos(Context c, int idWidget) {

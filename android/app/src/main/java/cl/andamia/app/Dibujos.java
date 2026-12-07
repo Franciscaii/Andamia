@@ -111,7 +111,7 @@ final class Dibujos {
             return imagen;
         }
         // Con controles arriba (widget Calendario), el mes va sin márgenes y sin título propio.
-        if (!conTitulo) m = 0;
+        if (!conTitulo) m = 1.5f * d;
         float y = conTitulo ? m + 16 * d : -8 * d;
         if (conTitulo) escribir(lienzo, mes.optString("titulo"), m, y, ancho - 2 * m, titulo);
         boolean soloTareas = "tareas".equals(filtro);
@@ -151,7 +151,7 @@ final class Dibujos {
         TextPaint entrada = texto(colorTexto, tamEntrada, false);
         TextPaint mas = texto(colorTenue, tamEntrada * 0.9f, false);
         float altoLinea = tamEntrada * 1.22f;
-        float arribaEntradas = tamNumero * 1.7f;
+        float arribaEntradas = tamNumero * 1.85f;
 
         for (int i = 0; i < celdas.length(); i++) {
             JSONObject celda = celdas.optJSONObject(i);
@@ -174,7 +174,7 @@ final class Dibujos {
                 float lado = tamNumero * 1.45f;
                 relleno.setColor(acento);
                 lienzo.drawRoundRect(new RectF(cx - lado / 2f, base - tamNumero * 0.36f - lado / 2f, cx + lado / 2f, base - tamNumero * 0.36f + lado / 2f), 5 * d, 5 * d, relleno);
-                numero.setColor(Color.WHITE);
+                numero.setColor(color(c, R.color.widget_boton_texto));
                 numero.setFakeBoldText(true);
             } else {
                 numero.setColor(conAlfa(colorTexto, alfa));
@@ -243,7 +243,7 @@ final class Dibujos {
                 if (hecha) ce = colorTenue;
                 float alto0 = lineas * altoLinea;
                 if (esEvento || esHabito) {
-                    relleno.setColor(conAlfa(ce, delMes ? 70 : 35));
+                    relleno.setColor(conAlfa(ce, delMes ? 88 : 35));
                     lienzo.drawRoundRect(new RectF(ix, ey, fx, ey + alto0), 3 * d, 3 * d, relleno);
                 }
                 relleno.setColor(conAlfa(ce, alfa));

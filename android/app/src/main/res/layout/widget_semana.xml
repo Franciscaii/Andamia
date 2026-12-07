@@ -31,44 +31,54 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/semana_atras"
-            android:layout_width="24dp"
-            android:layout_height="32dp"
-            android:contentDescription="Semana anterior"
-            android:gravity="center"
-            android:text="‹"
-            android:textColor="@color/widget_texto"
-            android:textSize="22sp" />
-
-        <TextView
-            android:id="@+id/semana_mes"
+        <LinearLayout
+            android:id="@+id/semana_periodo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:text="Nov"
-            android:textColor="@color/widget_texto"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_filtros"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="2dp">
 
-        <TextView
-            android:id="@+id/semana_adelante"
-            android:layout_width="24dp"
-            android:layout_height="32dp"
-            android:contentDescription="Semana siguiente"
-            android:gravity="center"
-            android:text="›"
-            android:textColor="@color/widget_texto"
-            android:textSize="22sp" />
+            <TextView
+                android:id="@+id/semana_atras"
+                android:background="@drawable/widget_circulo"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="Semana anterior"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="@color/widget_texto"
+                android:textSize="22sp" />
 
-        <FrameLayout
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+            <TextView
+                android:id="@+id/semana_mes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="Nov"
+                android:textColor="@color/widget_texto"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/semana_adelante"
+                android:background="@drawable/widget_circulo"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="Semana siguiente"
+                android:gravity="center"
+                android:text="›"
+                android:textColor="@color/widget_texto"
+                android:textSize="22sp" />
+
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/semana_filtros"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_filtros"
             android:orientation="horizontal"
@@ -76,44 +86,60 @@
 
             <TextView
                 android:id="@+id/semana_f_tareas"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="1dp"
                 android:layout_height="26dp"
                 android:gravity="center"
-                android:paddingStart="5dp"
-                android:paddingEnd="5dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="1dp"
+                android:paddingEnd="1dp"
                 android:text="Tareas"
                 android:textColor="@color/widget_texto"
                 android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/semana_f_eventos"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="1dp"
                 android:layout_height="26dp"
                 android:gravity="center"
-                android:paddingStart="5dp"
-                android:paddingEnd="5dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="1dp"
+                android:paddingEnd="1dp"
                 android:text="Eventos"
                 android:textColor="@color/widget_texto"
                 android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/semana_f_habitos"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="1dp"
                 android:layout_height="26dp"
                 android:gravity="center"
-                android:paddingStart="5dp"
-                android:paddingEnd="5dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="1dp"
+                android:paddingEnd="1dp"
                 android:text="Hábitos"
                 android:textColor="@color/widget_texto"
                 android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/semana_f_todos"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="1dp"
                 android:layout_height="26dp"
                 android:gravity="center"
-                android:paddingStart="5dp"
-                android:paddingEnd="5dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="1dp"
+                android:paddingEnd="1dp"
                 android:text="Todos"
                 android:textColor="@color/widget_texto"
                 android:textSize="12sp" />
@@ -136,11 +162,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:id="@+id/semana_tira"
         android:layout_marginTop="8dp"
+        android:layout_marginBottom="5dp"
+        android:background="@drawable/widget_filtros"
+        android:padding="3dp"
         android:orientation="horizontal">
 
         <LinearLayout
             android:id="@+id/semana_dia_0"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -176,6 +207,7 @@
 
         <LinearLayout
             android:id="@+id/semana_dia_1"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -211,6 +243,7 @@
 
         <LinearLayout
             android:id="@+id/semana_dia_2"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -246,6 +279,7 @@
 
         <LinearLayout
             android:id="@+id/semana_dia_3"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -281,6 +315,7 @@
 
         <LinearLayout
             android:id="@+id/semana_dia_4"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -316,6 +351,7 @@
 
         <LinearLayout
             android:id="@+id/semana_dia_5"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -351,6 +387,7 @@
 
         <LinearLayout
             android:id="@+id/semana_dia_6"
+            android:paddingVertical="3dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

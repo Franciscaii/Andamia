@@ -117,12 +117,16 @@ public class WidgetCalendario extends AppWidgetProvider {
         vista.setTextColor(R.id.cal_mes, texto);
         vista.setTextColor(R.id.cal_atras, texto);
         vista.setTextColor(R.id.cal_adelante, texto);
+        int controles = FabricaListaHoy.mezcla(texto, 12, FabricaListaHoy.color(contexto, R.color.widget_fondo));
+        TemaWidget.tenirFondo(vista, R.id.cal_periodo, suave);
+        TemaWidget.tenirFondo(vista, R.id.cal_atras, controles);
+        TemaWidget.tenirFondo(vista, R.id.cal_adelante, controles);
 
         TemaWidget.tenirFondo(vista, R.id.cal_filtros, suave);
         for (int i = 0; i < FILTROS.length; i++) {
             boolean elegido = FILTROS[i].equals(filtro);
-            vista.setInt(BOTONES_FILTRO[i], "setBackgroundResource", elegido ? R.drawable.widget_filtro_elegido : R.drawable.widget_nada);
-            if (elegido) TemaWidget.tenirFondo(vista, BOTONES_FILTRO[i], acento);
+            vista.setInt(BOTONES_FILTRO[i], "setBackgroundResource", R.drawable.widget_filtro_elegido);
+            TemaWidget.tenirFondo(vista, BOTONES_FILTRO[i], elegido ? acento : controles);
             vista.setTextColor(BOTONES_FILTRO[i], elegido ? sobreAcento : texto);
             vista.setOnClickPendingIntent(BOTONES_FILTRO[i], accion(contexto, idWidget, "filtro", FILTROS[i], 10 + i));
         }
