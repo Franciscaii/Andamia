@@ -103,7 +103,6 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
       style={arrastre?.estilo}
       {...arrastre?.fila}
       data-testid="fila-tarea"
-      data-pendiente={hecha ? undefined : ""}
       className={`semana-tarea flex items-start gap-2.5 rounded-lg py-2 ${arrastre ? "cursor-grab pr-2 pl-0.5 select-none [-webkit-touch-callout:none]" : "px-2"} ${abierta ? "bg-acento-suave" : "hover:bg-suave"} ${arrastre?.arrastrando ? "relative z-10 bg-panel shadow-lg" : ""}`}
     >
       {arrastre && (

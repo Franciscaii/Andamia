@@ -348,15 +348,11 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             }
             int relleno = habito ? (f.hecha ? propio : neutro) : mezcla(propio, 86, base);
             int letra = habito && !f.hecha ? texto : textoSobre(relleno);
-            if (habito && !f.hecha) {
-                int textura = textoSobre(base) == Color.WHITE
-                        ? R.drawable.widget_habito_hundido_oscuro : R.drawable.widget_habito_hundido_claro;
-                ficha.setInt(R.id.ficha_superficie, "setBackgroundResource", textura);
-                TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, neutro);
-            } else {
-                TemaWidget.tenirFondo(ficha, R.id.ficha_superficie, relleno);
-                TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, relleno);
-            }
+            boolean habitoPendiente = habito && !f.hecha;
+            int borde = habitoPendiente ? Math.round(contexto.getResources().getDisplayMetrics().density) : 0;
+            ficha.setViewPadding(R.id.ficha_raiz, borde, borde, borde, borde);
+            TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, habitoPendiente ? 0xFFACB3BF : relleno);
+            TemaWidget.tenirFondo(ficha, R.id.ficha_superficie, relleno);
             TemaWidget.letra(ficha, R.id.ficha_nombre, 13);
             ficha.setTextColor(R.id.ficha_nombre, letra);
             ficha.setTextViewText(R.id.ficha_nombre, f.titulo);

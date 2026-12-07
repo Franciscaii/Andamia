@@ -608,13 +608,9 @@ html.modo-widget body {
   }
 }
 @media (max-width: 1023px) {
-  .semana-movil header :is(.agenda-periodo, .agenda-filtros) {
-    flex: 1 1 0;
-    min-width: 0;
+  :is(.semana-movil, .calendario-movil) header :is(.agenda-periodo, .agenda-filtros) {
     align-self: stretch;
   }
-  .semana-movil .agenda-periodo { justify-content: space-between; }
-  .semana-movil .agenda-filtros button { font-size: clamp(.57rem, 2.36vw, .86rem); }
   .semana-movil .semana-etiqueta-inferior > span {
     box-sizing: border-box;
     display: inline-flex;
@@ -623,11 +619,18 @@ html.modo-widget body {
     padding-block: 0;
   }
   .semana-movil .semana-atrasada svg { width: .9rem; height: .9rem; }
-  .semana-movil .semana-tarea[data-pendiente]:not(:active),
-  .semana-movil .semana-habitos-movil button[aria-pressed="false"] {
-    background: color-mix(in srgb, var(--panel) 88%, var(--suave));
-    box-shadow: inset 3px 3px 8px color-mix(in srgb, var(--texto) 14%, transparent),
-                inset -3px -3px 8px color-mix(in srgb, white 45%, transparent);
-  }
-  .semana-movil .semana-tarea[data-pendiente] { margin-block: .32rem; padding-inline: .55rem; }
+
+}
+
+:is(.semana-movil, .semana-pc) .semana-habitos-movil button[aria-pressed="false"] {
+  background: color-mix(in srgb, var(--panel) 82%, var(--suave));
+}
+.semana-movil .semana-habitos-movil button[aria-pressed="false"],
+.semana-pc .semana-habitos-movil button {
+  box-shadow: inset 4px 4px 10px color-mix(in srgb, var(--texto) 19%, transparent),
+              inset -4px -4px 10px color-mix(in srgb, white 52%, transparent);
+}
+@media (min-width: 1024px) {
+  .app-semana-pc .agenda-alcance { flex: 0 0 clamp(10rem, 15vw, 15rem); }
+  .app-semana-pc .agenda-alcance button { flex: 1; }
 }
