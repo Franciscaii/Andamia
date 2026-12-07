@@ -30,14 +30,14 @@ jobs:
         run: npm ci
 
       - name: Compilar la interfaz incluida en la aplicación
-      working-directory: .
-      shell: bash
-      run: |
-        npm ci
-        npm run build -- --mode android
-        cp -r dist escritorio/interfaz
+        working-directory: .
+        shell: bash
+        run: |
+          npm ci
+          npm run build -- --mode android
+          cp -r dist escritorio/interfaz
 
-    - name: Crear el instalador
+      - name: Crear el instalador
         run: npx electron-builder --win nsis --x64 --publish never
 
       - uses: actions/upload-artifact@v4
