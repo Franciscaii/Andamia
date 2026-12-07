@@ -477,6 +477,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         if (verNivel) {
             int activo = colorNivel(contexto, f.dificultad);
             int inactivo = mezcla(color(contexto, R.color.widget_texto), 25, color(contexto, R.color.widget_fondo));
+            vista.setImageViewResource(R.id.fila_cerebro, R.drawable.ic_cerebro);
             vista.setInt(R.id.fila_cerebro, "setColorFilter", activo);
             vista.setImageViewBitmap(R.id.fila_nivel_semana, Dibujos.barrasNivel(contexto, f.dificultad, activo, inactivo));
             vista.setContentDescription(R.id.fila_nivel_semana, dificultad);

@@ -106,7 +106,6 @@
         android:layout_height="16dp"
         android:layout_marginEnd="3dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_cerebro"
         android:visibility="gone" />
 
     <ImageView

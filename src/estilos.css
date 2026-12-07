@@ -299,10 +299,10 @@ html.modo-widget body {
     border-radius: var(--agenda-radio);
     box-shadow: var(--agenda-sombra);
   }
+  .semana-movil :is(.semana-eventos, .semana-habitos-tarjeta) { border-radius: .75rem; }
   .semana-movil .semana-eventos {
     display: flex;
     flex-wrap: wrap;
-    border-radius: .75rem;
     gap: .22rem;
     padding: .34rem;
     background: var(--panel);

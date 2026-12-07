@@ -34,7 +34,7 @@ import { sincronizarVentanas } from "./datos/entreVentanas";
 
 /** El widget que muestra lo mismo que esta sección. La Semana pone su enlace ella misma, pegado a su contenido. */
 function widgetDeSeccion(seccion: Seccion): string | null {
-  if (seccion.tipo === "vista") return null;
+  if (seccion.tipo === "vista" || seccion.tipo === "calendario") return null;
   const w = WIDGETS.find((x) => x.seccion.tipo === seccion.tipo && (x.seccion.tipo !== "estadisticas" || (seccion.tipo === "estadisticas" && seccion.de === x.seccion.de)));
   // En el celular no hay widget de Matriz.
   if (!w || (esAppNativa() && w.id === "matriz")) return null;
