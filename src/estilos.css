@@ -583,3 +583,51 @@ html.modo-widget body {
   :is(.semana-movil, .calendario-movil) .agenda-periodo { border-radius: .45rem; }
   :is(.semana-movil, .calendario-movil) .agenda-periodo button { border-radius: .35rem; }
 }
+
+@media (min-width: 1024px) {
+  .app-pc .semana-menu-desplegable { display: none; }
+  .app-pc > [data-testid="menu-iconos"], .app-pc .cajon-menu .barra-lateral {
+    background: #0866ee;
+    color: white;
+    border-color: transparent;
+  }
+  .app-pc > [data-testid="menu-iconos"] :is(a,button),
+  .app-pc .cajon-menu .barra-lateral .text-tenue { color: white; }
+  .app-pc > [data-testid="menu-iconos"] :is(a,button):hover,
+  .app-pc > [data-testid="menu-iconos"] [aria-current] { background: rgb(255 255 255 / .22); }
+  .app-pc .barra-ventana-angosta { align-items: center; padding-top: 0; }
+  .app-semana-pc [data-widget-cabecera] { padding-top: .4rem; }
+  .app-semana-pc .semana-dias [data-dia-activo] > span:nth-child(2) {
+    background: transparent;
+  }
+  .app-pc .calendario-movil .agenda-filtros { flex: 1 1 auto; height: 2.65rem; }
+  .app-pc .calendario-movil .agenda-filtros button { flex: 1; }
+  .app-pc .calendario-movil .agenda-filtros button[aria-pressed="true"] {
+    background: #0866ff;
+    color: white;
+  }
+}
+@media (max-width: 1023px) {
+  .semana-movil header :is(.agenda-periodo, .agenda-filtros) {
+    flex: 1 1 0;
+    min-width: 0;
+    align-self: stretch;
+  }
+  .semana-movil .agenda-periodo { justify-content: space-between; }
+  .semana-movil .agenda-filtros button { font-size: clamp(.57rem, 2.36vw, .86rem); }
+  .semana-movil .semana-etiqueta-inferior > span {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.52rem;
+    padding-block: 0;
+  }
+  .semana-movil .semana-atrasada svg { width: .9rem; height: .9rem; }
+  .semana-movil .semana-tarea[data-pendiente]:not(:active),
+  .semana-movil .semana-habitos-movil button[aria-pressed="false"] {
+    background: color-mix(in srgb, var(--panel) 88%, var(--suave));
+    box-shadow: inset 3px 3px 8px color-mix(in srgb, var(--texto) 14%, transparent),
+                inset -3px -3px 8px color-mix(in srgb, white 45%, transparent);
+  }
+  .semana-movil .semana-tarea[data-pendiente] { margin-block: .32rem; padding-inline: .55rem; }
+}

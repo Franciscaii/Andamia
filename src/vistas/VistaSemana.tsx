@@ -19,7 +19,7 @@ import { useTienda } from "../datos/tienda";
 import { fechaDeTarea } from "../logica/fechas";
 import { alternarHabito, alternarTarea, hashDe, irA, type Seccion } from "../logica/ruta";
 import { habitosDelDia } from "../logica/habitos";
-import { contenidoDelDia, dificultadDe, diasDeSemana, hayAlgoElDia, nombreCortoDia, tituloDelDia, type FiltroSemana } from "../logica/semana";
+import { contenidoDelDia, dificultadDe, diasDeSemana, hayAlgoElDia, nombreCortoDia, tituloDelDia, alternarFiltroSemana, type FiltroSemana } from "../logica/semana";
 import { pesosAutomaticos } from "../logica/anchosSemana";
 import { WIDGET_ACTUAL } from "../logica/widgetEscritorio";
 import type { Prioridad, Subtarea, Tarea } from "../modelos/tipos";
@@ -103,6 +103,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
       style={arrastre?.estilo}
       {...arrastre?.fila}
       data-testid="fila-tarea"
+      data-pendiente={hecha ? undefined : ""}
       className={`semana-tarea flex items-start gap-2.5 rounded-lg py-2 ${arrastre ? "cursor-grab pr-2 pl-0.5 select-none [-webkit-touch-callout:none]" : "px-2"} ${abierta ? "bg-acento-suave" : "hover:bg-suave"} ${arrastre?.arrastrando ? "relative z-10 bg-panel shadow-lg" : ""}`}
     >
       {arrastre && (
@@ -818,7 +819,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
   const ahora = new Date();
   if (!diaPedido && !EN_WIDGET) diaPedido = tomarDiaPedido();
   const [elegido, setElegido] = useState(() => diaPedido ?? new Date());
-  const [filtro, setFiltro] = useState<FiltroSemana>("todos");
+  const [filtro, setFiltro] = useState<FiltroSemana[]>(["todos"]);
   const [alcanceGuardado, setAlcanceEstado] = useState<Alcance>(() => (diaPedido ? "dia" : leerAlcance()));
   useEffect(() => {
     diaPedido = null;
@@ -850,9 +851,9 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
   };
 
   const dias = diasDeSemana(elegido);
-  const verEventos = filtro === "eventos" || filtro === "todos";
-  const verTareas = filtro === "tareas" || filtro === "todos";
-  const verHabitos = filtro === "habitos" || filtro === "todos";
+  const verEventos = filtro.includes("eventos") || filtro.includes("todos");
+  const verTareas = filtro.includes("tareas") || filtro.includes("todos");
+  const verHabitos = filtro.includes("habitos") || filtro.includes("todos");
   const mesCorto = format(elegido, "MMM", { locale: es }).replace(".", "");
   const mes = (mesCorto.charAt(0).toUpperCase() + mesCorto.slice(1));
   const anio = elegido.getFullYear();
@@ -941,16 +942,16 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
               <button
                 key={f.id}
                 type="button"
-                aria-pressed={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`rounded py-1 whitespace-nowrap ${esEscritorio ? "px-2.5 text-xs" : "px-0.5 text-[11px] min-[450px]:px-2 min-[450px]:text-xs"} ${filtro === f.id ? "bg-panel font-medium shadow-sm" : "text-tenue hover:text-texto"}`}
+                aria-pressed={filtro.includes(f.id)}
+                onClick={() => setFiltro((actual) => alternarFiltroSemana(actual, f.id))}
+                className={`rounded py-1 whitespace-nowrap ${esEscritorio ? "px-2.5 text-xs" : "px-0.5 text-[11px] min-[450px]:px-2 min-[450px]:text-xs"} ${filtro.includes(f.id) ? "bg-panel font-medium shadow-sm" : "text-tenue hover:text-texto"}`}
               >
                 {f.nombre}
               </button>
             ))}
           </div>
           {/* Un solo +, junto a los filtros: añade en el día marcado (con 7 días, el de la tarjeta tocada). */}
-          <MenuNuevo directo={tipoDelFiltro(filtro)} alElegir={(tipo) => nuevoEn(tipo, elegido)} />
+          <MenuNuevo directo={tipoDelFiltro(filtro.length === 1 ? filtro[0] : "todos")} alElegir={(tipo) => nuevoEn(tipo, elegido)} />
         </div>
 
 

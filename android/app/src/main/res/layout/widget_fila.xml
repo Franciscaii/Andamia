@@ -130,6 +130,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
+        android:layout_marginBottom="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -138,8 +139,9 @@
             android:layout_width="25dp"
             android:layout_height="24dp"
             android:layout_marginEnd="4dp"
-            android:layout_marginBottom="5dp"
+
             android:background="@drawable/widget_atraso_fondo"
+            android:scaleType="fitCenter"
             android:padding="3dp"
             android:src="@drawable/ic_atraso"
             android:visibility="gone" />
@@ -147,16 +149,15 @@
         <TextView
             android:id="@+id/fila_etiqueta_inferior"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="24dp"
             android:visibility="gone"
             android:background="@drawable/widget_filtro_elegido"
             android:ellipsize="end"
             android:maxLines="1"
             android:maxWidth="145dp"
             android:paddingStart="8dp"
-            android:paddingTop="2dp"
+            android:gravity="center_vertical"
             android:paddingEnd="8dp"
-            android:paddingBottom="2dp"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>

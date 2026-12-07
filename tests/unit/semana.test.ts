@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contenidoDelDia, diasDeSemana, nombreCortoDia, progresoDe, tituloDelDia } from "../../src/logica/semana";
+import { alternarFiltroSemana, contenidoDelDia, diasDeSemana, nombreCortoDia, progresoDe, tituloDelDia } from "../../src/logica/semana";
 import type { Lista, Tarea } from "../../src/modelos/tipos";
 
 const base = {
@@ -12,6 +12,15 @@ const listas: Lista[] = [];
 const ahora = new Date(2026, 10, 11, 10, 0); // miércoles 11
 
 describe("semana", () => {
+  it("permite dos categorias, conserva una y restaura Todos", () => {
+    expect(alternarFiltroSemana(["todos"], "eventos")).toEqual(["eventos"]);
+    expect(alternarFiltroSemana(["eventos"], "tareas")).toEqual(["eventos", "tareas"]);
+    expect(alternarFiltroSemana(["eventos", "tareas"], "habitos")).toEqual(["eventos", "tareas"]);
+    expect(alternarFiltroSemana(["eventos", "tareas"], "eventos")).toEqual(["tareas"]);
+    expect(alternarFiltroSemana(["tareas"], "tareas")).toEqual(["tareas"]);
+    expect(alternarFiltroSemana(["eventos", "tareas"], "todos")).toEqual(["todos"]);
+  });
+
   it("va de lunes a domingo", () => {
     const dias = diasDeSemana(ahora);
     expect(dias.map((d) => d.getDate())).toEqual([9, 10, 11, 12, 13, 14, 15]);

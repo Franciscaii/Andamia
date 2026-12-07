@@ -14,7 +14,7 @@ import { claveDia, diasDeMes, diasDeSemana, entradasDelDia, entradasEnRango, ven
 import { interpretarEntrada } from "../logica/entradaRapida";
 import { habitosDelDia, type HabitoDelDia } from "../logica/habitos";
 import { hashDe, irA, type ModoCalendario } from "../logica/ruta";
-import type { FiltroSemana } from "../logica/semana";
+import { alternarFiltroSemana, type FiltroSemana } from "../logica/semana";
 import { DialogoHabito } from "./VistaHabitos";
 import { DialogoNuevo, FILTROS, MenuNuevo, tipoDelFiltro, verDiaEnSemana, type TipoNuevo } from "./VistaSemana";
 import type { Tarea } from "../modelos/tipos";
@@ -204,7 +204,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
   const [fecha, setFecha] = useState(() => new Date());
   const [creacion, setCreacion] = useState<Creacion | null>(null);
   const [activa, setActiva] = useState<Tarea | null>(null);
-  const [filtro, setFiltro] = useState<FiltroSemana>("eventos");
+  const [filtro, setFiltro] = useState<FiltroSemana[]>(["eventos"]);
   const [nuevo, setNuevo] = useState<TipoNuevo | "habito" | null>(null);
   // Día del mes elegido (lleva borde): mientras no se toque otro, es hoy y se va actualizando solo cada día.
   const [elegido, setElegido] = useState<Date | null>(null);
@@ -248,8 +248,9 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
   const dias = useMemo(() => (modo === "mes" ? diasDeMes(fecha) : diasDeSemana(fecha)), [modo, fecha]);
   const entradas = useMemo(() => {
     // La vista semanal no tiene filtros: muestra todo. Los filtros son del mes.
-    const f = modo === "mes" ? filtro : "todos";
-    const filtradas = visibles.filter((t) => (f === "todos" ? true : f === "habitos" ? false : f === "eventos" ? t.esEvento === true : t.esEvento !== true));
+    const filtradas = visibles.filter((t) =>
+      modo !== "mes" || filtro.includes("todos") || filtro.includes(t.esEvento ? "eventos" : "tareas"),
+    );
     return entradasEnRango(filtradas, dias[0], dias[dias.length - 1]);
   }, [visibles, dias, filtro, modo]);
 
@@ -331,15 +332,15 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
               <button
                 key={f.id}
                 type="button"
-                aria-pressed={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`rounded px-1 py-1 text-[11px] whitespace-nowrap min-[450px]:px-2 min-[450px]:text-xs sm:px-2.5 ${filtro === f.id ? "bg-panel font-medium shadow-sm" : "text-tenue hover:text-texto"}`}
+                aria-pressed={filtro.includes(f.id)}
+                onClick={() => setFiltro((actual) => alternarFiltroSemana(actual, f.id))}
+                className={`rounded px-1 py-1 text-[11px] whitespace-nowrap min-[450px]:px-2 min-[450px]:text-xs sm:px-2.5 ${filtro.includes(f.id) ? "bg-panel font-medium shadow-sm" : "text-tenue hover:text-texto"}`}
               >
                 {f.nombre}
               </button>
             ))}
           </div>
-          <MenuNuevo directo={tipoDelFiltro(filtro)} alElegir={(tipo) => {
+          <MenuNuevo directo={tipoDelFiltro(filtro.length === 1 ? filtro[0] : "todos")} alElegir={(tipo) => {
             // El formulario sale con el día marcado (si se ve en este mes).
             ultimoToque.current = null;
             setDiaNuevo(isSameMonth(diaElegido, fecha) ? diaElegido : null);
@@ -402,7 +403,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
                   delDia.sort((a, b) => Number(b.tarea.esEvento === true) - Number(a.tarea.esEvento === true));
                   // Tantas como quepan en el recuadro; si sobran, "n más" al final, sin salirse del día.
                   // Los hábitos del día van después de eventos y tareas (con "Hábitos" o "Todos").
-                  const habitosDia = delMes && (filtro === "habitos" || filtro === "todos") ? habitosDelDia(habitos, registros, dia, hoy).filter((h) => h.estado === "hecho") : [];
+                  const habitosDia = delMes && (filtro.includes("habitos") || filtro.includes("todos")) ? habitosDelDia(habitos, registros, dia, hoy).filter((h) => h.estado === "hecho") : [];
                   const total = delDia.length + habitosDia.length;
                   const visibles = entradasQueCaben(altoCelda, total);
                   const resto = total - visibles;

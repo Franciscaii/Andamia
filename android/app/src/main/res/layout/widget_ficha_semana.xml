@@ -20,7 +20,7 @@
 
         <TextView
             android:id="@+id/ficha_franja"
-            android:layout_width="5dp"
+            android:layout_width="10dp"
             android:layout_height="match_parent"
             android:importantForAccessibility="no" />
 

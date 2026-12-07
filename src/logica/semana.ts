@@ -6,6 +6,14 @@ import { estaActiva } from "./vistas";
 
 export type FiltroSemana = "tareas" | "eventos" | "habitos" | "todos";
 
+/** Todos es una opción independiente; se conservan entre una y dos categorías explícitas. */
+export function alternarFiltroSemana(actuales: FiltroSemana[], filtro: FiltroSemana): FiltroSemana[] {
+  if (filtro === "todos") return ["todos"];
+  if (actuales.includes("todos")) return [filtro];
+  if (actuales.includes(filtro)) return actuales.length === 1 ? actuales : actuales.filter((f) => f !== filtro);
+  return actuales.length === 2 ? actuales : [...actuales, filtro];
+}
+
 export const esEvento = (t: Tarea) => t.esEvento === true;
 export const dificultadDe = (t: Tarea): Prioridad => t.dificultad ?? "ninguna";
 
