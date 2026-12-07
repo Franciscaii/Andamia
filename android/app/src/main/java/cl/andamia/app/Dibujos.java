@@ -93,6 +93,48 @@ final class Dibujos {
         p.setTextAlign(Paint.Align.LEFT);
     }
 
+    static Bitmap progresoSemana(Context c, int anchoWidgetDp, String titulo, int porcentaje) {
+        float d = c.getResources().getDisplayMetrics().density;
+        TextPaint rotulo = texto(color(c, R.color.widget_boton_texto), 12 * d, false);
+        float anchoTitulo = texto(Color.BLACK, 13 * d, true).measureText(titulo);
+        int ancho = Math.round(Math.max(48 * d, Math.min(800 * d, (anchoWidgetDp - 60) * d - anchoTitulo)));
+        int alto = Math.max(1, Math.round(19 * d));
+        Bitmap imagen = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888);
+        Canvas lienzo = new Canvas(imagen);
+        Paint relleno = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float radio = 6 * d;
+        int texto = color(c, R.color.widget_texto);
+        relleno.setColor(FabricaListaHoy.mezcla(texto, 21, color(c, R.color.widget_fondo)));
+        lienzo.drawRoundRect(0, 0, ancho, alto, radio, radio, relleno);
+        float avance = ancho * porcentaje / 100f;
+        if (avance > 0) {
+            relleno.setColor(color(c, R.color.widget_acento));
+            lienzo.drawRoundRect(0, 0, avance, alto, Math.min(radio, avance / 2), radio, relleno);
+        }
+        String valor = porcentaje + "%";
+        float mitadTexto = rotulo.measureText(valor) / 2;
+        boolean cabe = avance >= mitadTexto * 2 + 4 * d;
+        float centro = cabe ? avance / 2 : Math.min(ancho - mitadTexto, avance + mitadTexto + 3 * d);
+        if (!cabe) rotulo.setColor(texto);
+        rotulo.setTextAlign(Paint.Align.CENTER);
+        lienzo.drawText(valor, centro, (alto - rotulo.ascent() - rotulo.descent()) / 2, rotulo);
+        return imagen;
+    }
+
+    static Bitmap barrasNivel(Context c, int nivel, int activo, int inactivo) {
+        float d = c.getResources().getDisplayMetrics().density;
+        int lado = Math.round(17 * d);
+        Bitmap imagen = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888);
+        Canvas lienzo = new Canvas(imagen);
+        Paint pincel = new Paint(Paint.ANTI_ALIAS_FLAG);
+        for (int i = 0; i < 3; i++) {
+            pincel.setColor(i < nivel ? activo : inactivo);
+            float x = (1 + i * 5.5f) * d;
+            lienzo.drawRoundRect(x, (12 - i * 3) * d, x + 3.7f * d, 16 * d, d, d, pincel);
+        }
+        return imagen;
+    }
+
     // ---------- Calendario ----------
 
     static Bitmap calendario(Context c, JSONObject mes, int ancho, int alto, float d, int acento, String filtro, boolean conTitulo) {

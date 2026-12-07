@@ -42,10 +42,6 @@ public class WidgetSemana extends AppWidgetProvider {
         R.id.semana_num_0, R.id.semana_num_1, R.id.semana_num_2, R.id.semana_num_3,
         R.id.semana_num_4, R.id.semana_num_5, R.id.semana_num_6,
     };
-    private static final int[] PUNTOS = {
-        R.id.semana_pto_0, R.id.semana_pto_1, R.id.semana_pto_2, R.id.semana_pto_3,
-        R.id.semana_pto_4, R.id.semana_pto_5, R.id.semana_pto_6,
-    };
     private static final String[] FILTROS = { "tareas", "eventos", "habitos", "todos" };
     private static final int[] BOTONES_FILTRO = { R.id.semana_f_tareas, R.id.semana_f_eventos, R.id.semana_f_habitos, R.id.semana_f_todos };
 
@@ -160,21 +156,6 @@ public class WidgetSemana extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** ¿El día tiene algo que mostrar con este filtro? (para el punto bajo el número) */
-    private static boolean tieneAlgo(JSONObject d, String filtro) {
-        JSONArray eventos = d.optJSONArray("eventos");
-        JSONArray tareas = d.optJSONArray("tareas");
-        boolean hayEventos = eventos != null && eventos.length() > 0;
-        boolean hayTareas = tareas != null && tareas.length() > 0;
-        JSONArray habitos = d.optJSONArray("habitos");
-        boolean hayHabitos = habitos != null && habitos.length() > 0;
-        if ("tareas".equals(filtro)) return hayTareas;
-        if ("eventos".equals(filtro)) return hayEventos;
-        if ("habitos".equals(filtro)) return hayHabitos;
-        // Los hábitos son de todos los días: no cuentan para el punto de "este día tiene algo".
-        return hayEventos || hayTareas;
-    }
-
     private static String mayuscula(String s) {
         return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1);
     }
@@ -250,8 +231,6 @@ public class WidgetSemana extends AppWidgetProvider {
                 vista.setInt(DIAS[i], "setBackgroundResource", esElegido ? R.drawable.widget_filtro_elegido : R.drawable.widget_nada);
                 if (esElegido) TemaWidget.tenirFondo(vista, DIAS[i], acento);
                 vista.setTextColor(NUMEROS[i], esElegido ? sobreAcento : esHoy ? acento : texto);
-                vista.setTextColor(PUNTOS[i], esElegido ? sobreAcento : tenue);
-                vista.setViewVisibility(PUNTOS[i], tieneAlgo(d, filtro) ? View.VISIBLE : View.INVISIBLE);
                 vista.setOnClickPendingIntent(DIAS[i], accion(contexto, idWidget, "dia", fecha, i));
             }
             JSONObject dia = dias.optJSONObject(elegida);

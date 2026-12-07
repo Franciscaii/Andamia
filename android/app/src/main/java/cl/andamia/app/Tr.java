@@ -29,6 +29,7 @@ final class Tr {
             { "Baja", "Low" },
             { "Ninguna", "None" },
             { "Tareas hoy", "Today's tasks" },
+            { "Tareas de Hoy", "Today's tasks" },
             { "Tareas del día", "Tasks of the day" },
             { "Atrasada", "Overdue" },
             { "Hoy", "Today" },

@@ -320,7 +320,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
               <ChevronLeft size={18} />
             </button>
             <h1 data-testid="titulo-calendario" title={format(fecha, "MMMM yyyy", { locale: es })} className={`text-sm font-semibold min-[450px]:text-lg ${EN_WIDGET ? "px-3" : "px-0.5 sm:px-1.5 lg:px-5"}`}>
-              {tituloMes} {anioMes}
+              {tituloMes} <span className="hidden lg:inline">{anioMes}</span>
             </h1>
             <button type="button" aria-label="Periodo siguiente" className="rounded-md border border-borde bg-panel p-0.5 text-texto hover:bg-suave min-[450px]:p-1" onClick={() => mover(1)}>
               <ChevronRight size={18} />
@@ -484,7 +484,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
           {activa && <div className="flex w-44 items-center gap-1 rounded border border-acento bg-panel px-1.5 py-0.5 text-xs shadow-lg">{contenidoChip(activa, activa.vence ? parseISO(activa.vence) : null, false)}</div>}
         </DragOverlay>
       </DndContext>
-      {!EN_WIDGET && <EnlaceAjustesWidget id="calendario" clase={modo === "mes" ? "px-4 pt-1 pb-3 sm:px-5" : "hidden lg:block px-5 pt-1 pb-2"} />}
+      {!EN_WIDGET && <EnlaceAjustesWidget id="calendario" clase="hidden px-5 pt-1 pb-2 lg:block" />}
 
       {creacion && <DialogoNuevaTarea creacion={creacion} alCerrar={() => {
         setCreacion(null);

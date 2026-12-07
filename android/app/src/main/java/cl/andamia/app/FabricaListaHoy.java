@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StrikethroughSpan;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
@@ -355,11 +354,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             ficha.setTextViewText(R.id.ficha_nombre, f.titulo);
             ficha.setViewVisibility(R.id.ficha_franja, habito ? View.GONE : View.VISIBLE);
             ficha.setInt(R.id.ficha_franja, "setBackgroundColor", mezcla(propio, 65, Color.BLACK));
-            ficha.setViewVisibility(R.id.ficha_editar, habito ? View.VISIBLE : View.GONE);
-            ficha.setTextColor(R.id.ficha_editar, letra);
             if (habito) {
-                ficha.setContentDescription(R.id.ficha_editar, Tr.t("Editar hábito") + ": " + f.titulo);
-                ficha.setOnClickFillInIntent(R.id.ficha_editar, editar("habito", f.id));
                 ficha.setContentDescription(R.id.ficha_nombre,
                         Tr.t(f.hecha ? "Marcar como pendiente" : "Marcar como hecho") + ": " + f.titulo);
                 if (f.marcable) {
@@ -385,10 +380,11 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     /** En el widget Semana, tocar una tarea, un evento o un hábito abre su ventana para editarlo o borrarlo. */
     private void agregarFlecha(RemoteViews vista, int control, Fila f, boolean subir) {
         boolean disponible = subir ? f.puedeSubir : f.puedeBajar;
-        vista.setViewVisibility(control, disponible ? View.VISIBLE : View.INVISIBLE);
-        vista.setContentDescription(control, Tr.t(subir ? "Subir tarea" : "Bajar tarea"));
-        vista.setTextColor(control, color(contexto, R.color.widget_texto));
-        TemaWidget.tenirFondo(vista, control, color(contexto, R.color.widget_barra_fondo));
+        int texto = color(contexto, R.color.widget_texto);
+        int fondo = color(contexto, R.color.widget_fondo);
+        vista.setContentDescription(control, disponible ? Tr.t(subir ? "Subir tarea" : "Bajar tarea") : null);
+        vista.setInt(control, "setColorFilter", disponible ? texto : mezcla(texto, 36, fondo));
+        TemaWidget.tenirFondo(vista, control, mezcla(texto, 13, fondo));
         if (disponible) {
             Intent mover = new Intent(Intent.ACTION_VIEW, new Uri.Builder()
                     .scheme("andamia").authority("ordenar").appendPath(fechaDia).appendPath(f.id)
@@ -414,16 +410,25 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     private RemoteViews filaProgreso() {
         RemoteViews vista = new RemoteViews(contexto.getPackageName(), semana ? R.layout.widget_progreso_semana : R.layout.widget_progreso);
         TemaWidget.letra(vista, R.id.progreso_titulo, 13);
-        TemaWidget.letra(vista, R.id.progreso_texto, 13);
         int porcentaje = total == 0 ? 0 : Math.round(hechas * 100f / total);
-        vista.setProgressBar(R.id.progreso_barra, 100, porcentaje, false);
-        TemaWidget.barra(contexto, vista, R.id.progreso_barra);
-        if (semana) TemaWidget.tenirFondo(vista, R.id.progreso_panel, color(contexto, R.color.widget_barra_fondo));
-        vista.setTextColor(R.id.progreso_titulo, color(contexto, R.color.widget_texto));
-        if (!semana) vista.setInt(R.id.progreso_icono, "setColorFilter", color(contexto, R.color.widget_texto));
-        vista.setTextColor(R.id.progreso_texto, color(contexto, R.color.widget_texto_tenue));
-        vista.setTextViewText(R.id.progreso_texto, semana ? porcentaje + "%" : hechas + "/" + total + " (" + porcentaje + "%)");
-        vista.setTextViewText(R.id.progreso_titulo, Tr.t(contexto, !semana || diaEsHoy ? "Tareas hoy" : "Tareas del día"));
+        String titulo = Tr.t(contexto, semana ? (diaEsHoy ? "Tareas de Hoy" : "Tareas del día") : "Tareas hoy");
+        int texto = color(contexto, R.color.widget_texto);
+        vista.setTextColor(R.id.progreso_titulo, texto);
+        vista.setTextViewText(R.id.progreso_titulo, titulo);
+        if (semana) {
+            int ancho = AppWidgetManager.getInstance(contexto).getAppWidgetOptions(idWidget)
+                    .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+            vista.setImageViewBitmap(R.id.progreso_grafico, Dibujos.progresoSemana(contexto, ancho, titulo, porcentaje));
+            vista.setContentDescription(R.id.progreso_grafico, porcentaje + "%");
+            TemaWidget.tenirFondo(vista, R.id.progreso_panel, mezcla(texto, 12, color(contexto, R.color.widget_fondo)));
+        } else {
+            TemaWidget.letra(vista, R.id.progreso_texto, 13);
+            vista.setProgressBar(R.id.progreso_barra, 100, porcentaje, false);
+            TemaWidget.barra(contexto, vista, R.id.progreso_barra);
+            vista.setInt(R.id.progreso_icono, "setColorFilter", texto);
+            vista.setTextColor(R.id.progreso_texto, color(contexto, R.color.widget_texto_tenue));
+            vista.setTextViewText(R.id.progreso_texto, hechas + "/" + total + " (" + porcentaje + "%)");
+        }
         Intent abrir = new Intent();
         abrir.setData(Uri.parse(semana && !fechaDia.isEmpty() ? "andamia://dia/" + fechaDia : "andamia://hoy"));
         vista.setOnClickFillInIntent(R.id.progreso_fila, abrir);
@@ -463,12 +468,13 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         vista.setTextColor(R.id.fila_importancia, colorNivel(contexto, f.dificultad));
         vista.setViewVisibility(R.id.fila_importancia, semana || dificultad.isEmpty() ? View.GONE : View.VISIBLE);
         boolean verNivel = semana && !f.hecha && f.dificultad > 0;
+        vista.setViewVisibility(R.id.fila_cerebro, verNivel ? View.VISIBLE : View.GONE);
         vista.setViewVisibility(R.id.fila_nivel_semana, verNivel ? View.VISIBLE : View.GONE);
         if (verNivel) {
-            SpannableString nivel = new SpannableString("▂▄▆");
-            nivel.setSpan(new ForegroundColorSpan(colorNivel(contexto, f.dificultad)), 0, Math.min(3, f.dificultad), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            vista.setTextViewText(R.id.fila_nivel_semana, nivel);
-            vista.setTextColor(R.id.fila_nivel_semana, color(contexto, R.color.widget_texto_tenue));
+            int activo = colorNivel(contexto, f.dificultad);
+            int inactivo = mezcla(color(contexto, R.color.widget_texto), 25, color(contexto, R.color.widget_fondo));
+            vista.setInt(R.id.fila_cerebro, "setColorFilter", activo);
+            vista.setImageViewBitmap(R.id.fila_nivel_semana, Dibujos.barrasNivel(contexto, f.dificultad, activo, inactivo));
             vista.setContentDescription(R.id.fila_nivel_semana, dificultad);
         }
         TemaWidget.tenirFondo(vista, R.id.fila_importancia, colorNivel(contexto, f.dificultad));

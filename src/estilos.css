@@ -266,6 +266,7 @@ html.modo-widget body {
     background: var(--acento);
     color: var(--sobre-acento);
   }
+  .calendario-movil [data-elegida] { border-radius: .78rem; }
   .calendario-movil [data-evento] {
     padding: .23rem .2rem;
     border-radius: .42rem;
@@ -277,7 +278,8 @@ html.modo-widget body {
     background: var(--panel);
     box-shadow: var(--agenda-sombra);
   }
-  .semana-movil .semana-dias button { padding-block: .35rem; }
+  .semana-movil .semana-dias button { padding-block: .35rem .08rem; }
+  .semana-movil .semana-dias [data-testid="agarre-mes"] { height: .55rem; margin-top: -.11rem; }
   .semana-movil .semana-dias button > span:nth-child(2) {
     height: auto;
     font-size: 1.08rem;
@@ -298,13 +300,14 @@ html.modo-widget body {
     box-shadow: var(--agenda-sombra);
   }
   .semana-movil .semana-eventos {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    border-radius: .75rem;
     gap: .22rem;
     padding: .34rem;
     background: var(--panel);
   }
-  .semana-movil .semana-eventos li { min-width: 0; margin: 0; }
+  .semana-movil .semana-eventos li { flex: 1 1 calc((100% - .66rem) / 4); min-width: 0; margin: 0; }
   .semana-movil .semana-eventos button {
     padding-inline: .3rem;
     border-radius: .42rem;
@@ -314,10 +317,11 @@ html.modo-widget body {
   }
   .semana-movil .semana-eventos button > span:nth-child(2) { display: none; }
   .semana-habitos-movil {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: .24rem;
   }
+  .semana-habitos-movil li { flex: 1 1 calc((100% - .72rem) / 4); min-width: 0; }
   .semana-habitos-movil button {
     width: 100%;
     min-height: 2.45rem;
@@ -343,12 +347,22 @@ html.modo-widget body {
   .semana-movil .semana-avance h2 svg { display: none; }
   .semana-movil [data-testid="progreso-dia"] { position: relative; flex: 1; margin: 0; }
   .semana-movil [role="progressbar"] { height: 1.18rem; }
-  .semana-movil [data-testid="progreso-dia"] > span {
+  .semana-movil .semana-avance-relleno { position: relative; }
+  .semana-movil .semana-avance-porcentaje {
     position: absolute;
-    inset-inline: 0;
-    text-align: center;
+    inset-block: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    align-content: center;
+    white-space: nowrap;
+    color: var(--sobre-acento);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .semana-movil .semana-avance-porcentaje[data-sin-avance] {
+    left: .35rem;
+    transform: none;
     color: var(--texto);
-    pointer-events: none;
   }
   .semana-movil .semana-avance-total, .semana-movil .semana-etiqueta-lateral { display: none; }
   .semana-movil .semana-avance-porcentaje { display: inline; }

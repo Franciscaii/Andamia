@@ -285,11 +285,12 @@ function BarraProgreso({ hechas, total, porcentaje }: { hechas: number; total: n
   return (
     <div data-testid="progreso-dia" className="mt-2 flex items-center gap-3">
       <div role="progressbar" aria-label="Avance de tareas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={porcentaje} className="h-2.5 flex-1 overflow-hidden rounded-full bg-suave">
-        <div className="h-full rounded-full bg-acento transition-[width]" style={{ width: `${porcentaje}%` }} />
+        <div className="semana-avance-relleno h-full rounded-full bg-acento transition-[width]" style={{ width: `${porcentaje}%` }}>
+          <span className="semana-avance-porcentaje hidden" data-sin-avance={porcentaje === 0 ? "" : undefined}>{porcentaje}%</span>
+        </div>
       </div>
       <span className="shrink-0 text-xs text-tenue tabular-nums">
         <span className="semana-avance-total">{hechas}/{total} ({porcentaje}%)</span>
-        <span className="semana-avance-porcentaje hidden">{porcentaje}%</span>
       </span>
     </div>
   );
@@ -534,7 +535,7 @@ function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha
         }}
         className={`flex w-full items-center ${estrecha ? "gap-1 px-1.5 py-1 text-[11px]" : `gap-2 text-sm ${EN_WIDGET ? "px-4 py-1" : "px-4 py-2 lg:py-1"}`} font-semibold`}
       >
-        <Flame size={estrecha ? 12 : 16} className="text-texto" />
+        {!celular && <Flame size={estrecha ? 12 : 16} className="text-texto" />}
         <span className="flex-1 text-left">Hábitos</span>
         <span className={`ml-auto flex items-center justify-center rounded-full bg-suave ${estrecha ? "h-4 w-4" : "h-6 w-6"}`}>{abierto === celular ? <ChevronUp size={estrecha ? 11 : 16} /> : <ChevronDown size={estrecha ? 11 : 16} />}</span>
       </button>
@@ -574,7 +575,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
         <div data-testid="tarjeta-tareas" className="overflow-hidden rounded-xl border border-borde bg-panel">
           <section aria-label="Tareas del día" className={`px-2 ${EN_WIDGET ? "pt-2 pb-1" : "pt-3 pb-2 lg:pt-2 lg:pb-1"}`}>
             <div className="semana-avance px-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><ClipboardCheck size={16} aria-hidden className="text-texto" />{esHoy ? "Tareas hoy" : "Tareas del día"}</h2>
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><ClipboardCheck size={16} aria-hidden className="text-texto" />{esHoy ? "Tareas de Hoy" : "Tareas del día"}</h2>
               <BarraProgreso {...contenido.progreso} />
             </div>
             {pendientes.length > 0 ? (
@@ -670,6 +671,14 @@ function BotonDia({ dia, activo, ahora, alElegir }: { dia: Date; activo: boolean
 }
 
 /** Las 6 semanas (de lunes a domingo) que muestran el mes de ese día. */
+function AgarreMes() {
+  return (
+    <div aria-hidden="true" data-testid="agarre-mes" className="col-span-full mx-auto flex h-4 w-16 cursor-grab items-center justify-center">
+      <span className="h-1 w-8 rounded-full bg-acento" />
+    </div>
+  );
+}
+
 export function semanasDelMes(dia: Date): Date[][] {
   const lunes = diasDeSemana(startOfMonth(dia))[0];
   return Array.from({ length: 6 }, (_, s) => Array.from({ length: 7 }, (_, d) => addDays(lunes, s * 7 + d)));
@@ -899,7 +908,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
               <ChevronLeft size={18} />
             </button>
             <h1 className={`text-center text-sm font-semibold min-[450px]:text-lg ${esEscritorio && !EN_WIDGET ? "px-5" : esEscritorio ? "px-3" : "px-0 sm:px-1.5"}`} title={format(elegido, "MMMM yyyy", { locale: es })}>
-              {mes} {anio}
+              {mes}{esEscritorio && ` ${anio}`}
             </h1>
             <button type="button" aria-label={verMes ? "Mes siguiente" : "Semana siguiente"} className="rounded-md border border-borde bg-panel p-0.5 text-texto hover:bg-suave min-[450px]:p-1" onClick={() => mover(1)}>
               <ChevronRight size={18} />
@@ -967,12 +976,10 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                 {dias.map((d) => (
                   <BotonDia key={d.toISOString()} dia={d} activo={isSameDay(d, elegido)} ahora={ahora} alElegir={() => elegirDia(d)} />
                 ))}
+                <AgarreMes />
               </div>
             )}
-            {/* Solo un agarre visual: el mes se despliega arrastrando, no tocándolo. */}
-            <div aria-hidden="true" data-testid="agarre-mes" className="mx-auto flex h-4 w-16 cursor-grab items-center justify-center">
-              <span className="h-1 w-8 rounded-full bg-acento" />
-            </div>
+            {verMes && <AgarreMes />}
           </div>
         )}
       </header>

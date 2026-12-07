@@ -27,12 +27,4 @@
         android:paddingHorizontal="3dp"
         android:textSize="13sp"
         android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/ficha_editar"
-        android:layout_width="16dp"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:text="⋮"
-        android:textSize="15sp" />
 </LinearLayout>
