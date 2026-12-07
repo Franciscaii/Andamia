@@ -115,8 +115,8 @@ public class WidgetCalendario extends AppWidgetProvider {
         String filtro = DatosWidget.filtro(contexto, idWidget);
 
         vista.setTextColor(R.id.cal_mes, texto);
-        vista.setTextColor(R.id.cal_atras, texto);
-        vista.setTextColor(R.id.cal_adelante, texto);
+        vista.setInt(R.id.cal_atras, "setColorFilter", texto);
+        vista.setInt(R.id.cal_adelante, "setColorFilter", texto);
         int controles = FabricaListaHoy.mezcla(texto, 12, FabricaListaHoy.color(contexto, R.color.widget_fondo));
         TemaWidget.tenirFondo(vista, R.id.cal_periodo, suave);
         TemaWidget.tenirFondo(vista, R.id.cal_atras, controles);

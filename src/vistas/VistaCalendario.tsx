@@ -1,3 +1,4 @@
+import { EnlaceAjustesWidget } from "../componentes/EnlaceAjustesWidget";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { addMonths, addWeeks, format, isSameDay, isSameMonth, parseISO, startOfDay, startOfMonth } from "date-fns";
@@ -483,6 +484,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
           {activa && <div className="flex w-44 items-center gap-1 rounded border border-acento bg-panel px-1.5 py-0.5 text-xs shadow-lg">{contenidoChip(activa, activa.vence ? parseISO(activa.vence) : null, false)}</div>}
         </DragOverlay>
       </DndContext>
+      {!EN_WIDGET && <EnlaceAjustesWidget id="calendario" clase="mx-4 mt-1 px-1 pb-2 sm:mx-5" />}
 
       {creacion && <DialogoNuevaTarea creacion={creacion} alCerrar={() => {
         setCreacion(null);

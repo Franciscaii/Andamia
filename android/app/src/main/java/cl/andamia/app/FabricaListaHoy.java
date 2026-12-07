@@ -348,7 +348,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             }
             int relleno = habito ? (f.hecha ? propio : neutro) : mezcla(propio, 86, base);
             int letra = habito && !f.hecha ? texto : textoSobre(relleno);
-            TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, relleno);
+            TemaWidget.tenirFondo(ficha, R.id.ficha_superficie, relleno);
+            TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, habito && !f.hecha ? 0xFFACB3BF : relleno);
             TemaWidget.letra(ficha, R.id.ficha_nombre, 13);
             ficha.setTextColor(R.id.ficha_nombre, letra);
             ficha.setTextViewText(R.id.ficha_nombre, f.titulo);
@@ -570,7 +571,9 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                 RemoteViews vista = filaTarea(contexto, f, semana);
                 enTarjeta(vista, R.id.fila_raiz, f);
                 if (semana) {
-                    vista.setOnClickFillInIntent(R.id.fila_texto, editar("tarea", f.id));
+                    Intent edicion = editar("tarea", f.id);
+                    vista.setOnClickFillInIntent(R.id.fila_texto, edicion);
+                    vista.setOnClickFillInIntent(R.id.fila_etiqueta_inferior, edicion);
                     if (f.puedeSubir || f.puedeBajar) {
                         vista.setViewVisibility(R.id.fila_orden, View.VISIBLE);
                         agregarFlecha(vista, R.id.fila_subir, f, true);

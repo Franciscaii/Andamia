@@ -191,8 +191,8 @@ public class WidgetSemana extends AppWidgetProvider {
 
         // Mes y flechas.
         vista.setTextColor(R.id.semana_mes, texto);
-        vista.setTextColor(R.id.semana_atras, texto);
-        vista.setTextColor(R.id.semana_adelante, texto);
+        vista.setInt(R.id.semana_atras, "setColorFilter", texto);
+        vista.setInt(R.id.semana_adelante, "setColorFilter", texto);
         int controles = FabricaListaHoy.mezcla(texto, 12, FabricaListaHoy.color(contexto, R.color.widget_fondo));
         TemaWidget.tenirFondo(vista, R.id.semana_periodo, suave);
         TemaWidget.tenirFondo(vista, R.id.semana_atras, controles);

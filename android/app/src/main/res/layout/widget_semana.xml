@@ -27,7 +27,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -41,16 +41,16 @@
             android:orientation="horizontal"
             android:padding="2dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/semana_atras"
                 android:background="@drawable/widget_circulo"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:contentDescription="Semana anterior"
-                android:gravity="center"
-                android:text="‹"
-                android:textColor="@color/widget_texto"
-                android:textSize="22sp" />
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:rotation="-90"
+                android:src="@drawable/ic_chevron_arriba" />
 
             <TextView
                 android:id="@+id/semana_mes"
@@ -62,16 +62,16 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/semana_adelante"
                 android:background="@drawable/widget_circulo"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:contentDescription="Semana siguiente"
-                android:gravity="center"
-                android:text="›"
-                android:textColor="@color/widget_texto"
-                android:textSize="22sp" />
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:rotation="90"
+                android:src="@drawable/ic_chevron_arriba" />
 
         </LinearLayout>
 
@@ -89,7 +89,7 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginHorizontal="1dp"
-                android:layout_height="26dp"
+                android:layout_height="32dp"
                 android:gravity="center"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -104,7 +104,7 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginHorizontal="1dp"
-                android:layout_height="26dp"
+                android:layout_height="32dp"
                 android:gravity="center"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -119,7 +119,7 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginHorizontal="1dp"
-                android:layout_height="26dp"
+                android:layout_height="32dp"
                 android:gravity="center"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -134,7 +134,7 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginHorizontal="1dp"
-                android:layout_height="26dp"
+                android:layout_height="32dp"
                 android:gravity="center"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -148,8 +148,8 @@
 
         <TextView
             android:id="@+id/semana_nueva"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/widget_boton"
             android:contentDescription="Nueva tarea"
