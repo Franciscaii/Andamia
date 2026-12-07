@@ -207,12 +207,13 @@ export default function App() {
 
   const semanaPc = altoBarra > 0 && ruta.seccion.tipo === "vista" && ruta.seccion.vista === "semana";
   return (
-    <div className={`flex h-full overflow-hidden ${semanaPc ? "app-semana-pc" : ""}`} >
+    <div className={`flex h-full overflow-hidden ${semanaPc ? "app-semana-pc" : ""}`}>
       {lateralAbierta && !menuAbajo && <div className="fixed inset-0 z-20 bg-black/40 lg:hidden" onClick={() => setLateralAbierta(false)} />}
       <div style={{ "--ancho-menu": `${anchoMenu}px` } as CSSProperties} className={`cajon-menu ${semanaPc && !lateralAbierta ? "semana-menu-desplegable" : ""} fixed inset-y-0 left-0 z-30 w-72 shrink-0 transition-transform lg:relative lg:w-[var(--ancho-menu)] lg:translate-x-0 ${lateralAbierta ? "translate-x-0" : "-translate-x-full"} ${menuOculto ? "lg:hidden" : ""} ${menuAbajo ? "max-lg:hidden" : ""}`}>
         <BarraLateral seccion={ruta.seccion} alOcultar={() => {
             // En el celular el menú es un cajón: se guarda; en el computador se oculta.
-            if (window.matchMedia("(min-width: 1024px)").matches) setMenuOculto(true);
+            if (semanaPc) setLateralAbierta(false);
+            else if (window.matchMedia("(min-width: 1024px)").matches) setMenuOculto(true);
             else setLateralAbierta(false);
           }} />
         {/* Borde derecho: se arrastra para achicar o agrandar el menú. */}
@@ -227,12 +228,15 @@ export default function App() {
           onPointerMove={ajustarMenu}
         />
       </div>
-      {(menuOculto || semanaPc) && <BarraIconos seccion={ruta.seccion} alMostrar={() => { setMenuOculto(false); setLateralAbierta((abierta) => !abierta); }} />}
+      {(semanaPc ? !lateralAbierta : menuOculto) && <BarraIconos seccion={ruta.seccion} alMostrar={() => {
+        setMenuOculto(false);
+        if (semanaPc) setLateralAbierta(true);
+      }} />}
 
       <main className="flex min-w-0 flex-1 flex-col">
         {/* App de PC: franja para mover la ventana; a la derecha quedan los botones de Windows. */}
         {altoBarra > 0 && (
-          <div data-testid="barra-ventana" className="barra-ventana-angosta flex shrink-0 items-start px-6 pt-[12px] [-webkit-app-region:drag] max-lg:flex-col max-lg:gap-1 max-lg:!h-auto max-lg:pb-2" style={{ height: altoBarra }}>
+          <div data-testid="barra-ventana" className="barra-ventana-angosta flex shrink-0 items-start px-6 pt-[12px] [-webkit-app-region:drag] max-lg:flex-col max-lg:gap-1 max-lg:!h-auto max-lg:pb-2" style={{ height: semanaPc ? altoBarra + 6 : altoBarra }}>
             <span className="flex items-center gap-2.5">
               <Marca clase="h-8 w-8" />
               <span className="contorno-blanco text-xl font-semibold">Andamia</span>

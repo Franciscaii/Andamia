@@ -150,7 +150,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
       </button>
       {!estrecha && pildora && <span className="semana-etiqueta-lateral contents">{pildora}</span>}
       {!hecha && dificultad !== "ninguna" && (
-        <span className="semana-nivel-movil hidden" style={{ "--color-dificultad": COLOR_NIVEL[dificultad] } as CSSProperties} aria-hidden>
+        <span className="semana-nivel-movil hidden" data-nivel={dificultad} style={{ "--color-dificultad": COLOR_NIVEL[dificultad] } as CSSProperties} aria-hidden>
           <ICONO_DIFICULTAD size={15} />
           <span className="semana-barras-nivel">
             {[1, 2, 3].map((nivel) => <i key={nivel} data-lleno={nivel <= (dificultad === "alta" ? 3 : dificultad === "media" ? 2 : 1) ? "" : undefined} />)}
@@ -274,7 +274,7 @@ function ArrastreSemana({ ahora, children }: { ahora: Date; children: ReactNode 
               <FilaEvento evento={activa} abierta={false} />
             </ul>
           ) : (
-            <ul className="w-64 rounded-lg border border-acento bg-panel shadow-lg">
+            <ul className="semana-tarea-fantasma w-64 rounded-lg border border-acento bg-panel shadow-lg">
               <FilaTareaSemana tarea={activa} abierta={false} hoy={ahora} estrecha />
             </ul>
           ))}
@@ -917,7 +917,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
             </button>
           </div>
           {esEscritorio && (
-            <div role="group" aria-label="Ver" className="ml-auto flex gap-0.5 rounded-md bg-suave p-0.5">
+            <div role="group" aria-label="Ver" className="agenda-alcance ml-auto flex gap-0.5 rounded-md bg-suave p-0.5">
               {(
                 [
                   { id: "dia", nombre: "Día" },

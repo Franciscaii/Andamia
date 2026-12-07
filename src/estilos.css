@@ -519,3 +519,67 @@ html.modo-widget body {
   .semana-pc [data-testid="tarjeta-tareas"] { border-radius: 1rem; }
   .semana-pc .semana-etiqueta-inferior > span:not(.semana-atrasada) { padding-block: .1rem; }
 }
+
+@media (min-width: 1024px) {
+  .app-semana-pc {
+    --semana-azul: #0866ff;
+  }
+  .app-semana-pc .barra-ventana-angosta {
+    align-items: center;
+    padding-top: 0;
+  }
+  .app-semana-pc [data-widget-cabecera] { padding-top: 0; }
+  .app-semana-pc :is(.agenda-alcance, .agenda-filtros) {
+    align-items: stretch;
+    height: 2.65rem;
+    padding: .22rem;
+    border-radius: .85rem;
+  }
+  .app-semana-pc .agenda-alcance { margin-inline-start: 0; }
+  .app-semana-pc .agenda-alcance button { padding-inline: .82rem; border-radius: .63rem; }
+  .app-semana-pc :is(.agenda-filtros button[aria-pressed="true"], .semana-dias [data-dia-activo], header [data-nueva-tarea], .semana-avance-relleno) {
+    background: var(--semana-azul);
+    color: white;
+  }
+  .app-semana-pc .semana-dias [data-dia-activo] { padding-bottom: .65rem; }
+  .app-semana-pc .semana-dias > button { align-self: stretch; }
+  .app-semana-pc .semana-eventos button { border-left-width: .88rem; }
+  .app-semana-pc .semana-etiqueta-inferior > span {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: 1.38rem;
+  }
+  .app-semana-pc .semana-etiqueta-inferior > .semana-atrasada { padding: 0 .3rem; }
+  .app-semana-pc .semana-atrasada svg { width: .8rem; height: .8rem; }
+  .app-semana-pc .semana-nivel-movil {
+    min-width: 5.2rem;
+    min-height: 2.02rem;
+    justify-content: center;
+    gap: .41rem;
+  }
+  .app-semana-pc .semana-nivel-movil[data-nivel="baja"] { background: #0866ff; }
+  .app-semana-pc .semana-nivel-movil[data-nivel="media"] { background: #f9af00; }
+  .app-semana-pc .semana-nivel-movil[data-nivel="alta"] { background: #ff4934; }
+}
+
+@media (min-width: 1024px) {
+  .app-semana-pc .cajon-menu .barra-lateral {
+    background: #0866ee;
+    color: white;
+    border-color: transparent;
+  }
+  .app-semana-pc .cajon-menu .barra-lateral .text-tenue { color: white; }
+  .app-semana-pc .cajon-menu .barra-lateral [aria-current="page"] {
+    color: white;
+  }
+  :root .app-semana-pc .semana-agenda,
+  :root:not(.dark) .app-semana-pc .semana-agenda {
+    background: transparent;
+  }
+  .app-semana-pc .semana-tarea-fantasma { width: 50%; }
+}
+@media (max-width: 1023px) {
+  :is(.semana-movil, .calendario-movil) .agenda-periodo { border-radius: .45rem; }
+  :is(.semana-movil, .calendario-movil) .agenda-periodo button { border-radius: .35rem; }
+}
