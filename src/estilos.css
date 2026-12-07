@@ -600,7 +600,8 @@ html.modo-widget body {
   .app-semana-pc .semana-dias [data-dia-activo] > span:nth-child(2) {
     background: transparent;
   }
-  .app-pc .calendario-movil .agenda-filtros { flex: 1 1 auto; height: 2.65rem; }
+  .app-pc .calendario-movil :is(.agenda-periodo, .agenda-filtros) { height: 2.65rem; }
+  .app-pc .calendario-movil .agenda-filtros { flex: 1 1 auto; }
   .app-pc .calendario-movil .agenda-filtros button { flex: 1; }
   .app-pc .calendario-movil .agenda-filtros button[aria-pressed="true"] {
     background: #0866ff;

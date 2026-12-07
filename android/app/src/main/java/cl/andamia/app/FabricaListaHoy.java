@@ -89,10 +89,12 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             JSONObject datos = new JSONObject(json);
             String hoy = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
             boolean deOtroDia = !hoy.equals(datos.optString("fecha"));
-            String filtro = semana ? DatosWidget.filtro(contexto, idWidget) : "todos";
-            boolean conEventos = "todos".equals(filtro) || "eventos".equals(filtro);
-            boolean conTareas = "todos".equals(filtro) || "tareas".equals(filtro);
-            boolean conHabitos = semana && ("todos".equals(filtro) || "habitos".equals(filtro));
+            List<String> filtros = semana ? DatosWidget.filtrosSemana(contexto, idWidget)
+                    : java.util.Collections.singletonList("todos");
+            boolean todos = filtros.contains("todos");
+            boolean conEventos = todos || filtros.contains("eventos");
+            boolean conTareas = todos || filtros.contains("tareas");
+            boolean conHabitos = semana && (todos || filtros.contains("habitos"));
             if (semana) {
                 // Widget "Semana": solo el día elegido, con sus propios eventos y tareas.
                 datos = WidgetSemana.dia(contexto, idWidget, datos);

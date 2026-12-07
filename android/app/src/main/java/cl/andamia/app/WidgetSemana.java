@@ -97,7 +97,7 @@ public class WidgetSemana extends AppWidgetProvider {
             String dia = intent.getStringExtra(EXTRA_DIA);
             String filtro = intent.getStringExtra(EXTRA_FILTRO);
             if (dia != null) DatosWidget.elegirDia(contexto, id, dia + "|" + hoy());
-            if (filtro != null) DatosWidget.elegirFiltro(contexto, id, filtro);
+            if (filtro != null) DatosWidget.alternarFiltroSemana(contexto, id, filtro);
             AppWidgetManager gestor = AppWidgetManager.getInstance(contexto);
             dibujar(contexto, gestor, id);
             gestor.notifyAppWidgetViewDataChanged(new int[] { id }, R.id.semana_lista);
@@ -186,7 +186,7 @@ public class WidgetSemana extends AppWidgetProvider {
         int acento = FabricaListaHoy.color(contexto, R.color.widget_acento);
         int sobreAcento = FabricaListaHoy.color(contexto, R.color.widget_boton_texto);
         int suave = FabricaListaHoy.color(contexto, R.color.widget_evento_suave);
-        String filtro = DatosWidget.filtro(contexto, idWidget);
+        java.util.List<String> filtros = DatosWidget.filtrosSemana(contexto, idWidget);
         String direccion = "andamia://hoy";
 
         // Mes y flechas.
@@ -203,7 +203,7 @@ public class WidgetSemana extends AppWidgetProvider {
         // Filtros: el elegido con el acento del tema.
         TemaWidget.tenirFondo(vista, R.id.semana_filtros, suave);
         for (int i = 0; i < FILTROS.length; i++) {
-            boolean elegido = FILTROS[i].equals(filtro);
+            boolean elegido = filtros.contains(FILTROS[i]);
             vista.setInt(BOTONES_FILTRO[i], "setBackgroundResource", R.drawable.widget_filtro_elegido);
             TemaWidget.tenirFondo(vista, BOTONES_FILTRO[i], elegido ? acento : controles);
             vista.setTextColor(BOTONES_FILTRO[i], elegido ? sobreAcento : texto);

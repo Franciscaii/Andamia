@@ -88,6 +88,28 @@ final class DatosWidget {
         prefs(c).edit().putString("filtro_" + idWidget, filtro).apply();
     }
 
+    static java.util.List<String> filtrosSemana(Context c, int idWidget) {
+        return java.util.Arrays.asList(filtro(c, idWidget).split(","));
+    }
+
+    static void alternarFiltroSemana(Context c, int idWidget, String elegido) {
+        if ("todos".equals(elegido)) {
+            elegirFiltro(c, idWidget, elegido);
+            return;
+        }
+        if (!"tareas".equals(elegido) && !"eventos".equals(elegido) && !"habitos".equals(elegido)) return;
+        java.util.List<String> seleccion = new java.util.ArrayList<>(filtrosSemana(c, idWidget));
+        if (seleccion.contains("todos")) seleccion.clear();
+        if (seleccion.contains(elegido)) {
+            if (seleccion.size() == 1) return;
+            seleccion.remove(elegido);
+        } else {
+            if (seleccion.size() == 2) return;
+            seleccion.add(elegido);
+        }
+        elegirFiltro(c, idWidget, android.text.TextUtils.join(",", seleccion));
+    }
+
     static String filtro(Context c, int idWidget) {
         return prefs(c).getString("filtro_" + idWidget, "todos");
     }
