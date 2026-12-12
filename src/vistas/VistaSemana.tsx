@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import { EnlaceAjustesWidget } from "../componentes/EnlaceAjustesWidget";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -14,12 +14,11 @@ import { COLOR_HECHA, COLOR_NIVEL } from "../componentes/FilaTarea";
 import { colisionTareasEnZonas } from "../componentes/colision";
 import { venceEnDia } from "../logica/calendario";
 import { ordenEntre } from "../logica/vistas";
-import { DeslizadorHabito } from "../componentes/DeslizadorHabito";
 import { useTienda } from "../datos/tienda";
 import { fechaDeTarea } from "../logica/fechas";
-import { alternarHabito, alternarTarea, hashDe, irA, type Seccion } from "../logica/ruta";
+import { alternarTarea, hashDe, irA, type Seccion } from "../logica/ruta";
 import { habitosDelDia } from "../logica/habitos";
-import { contenidoDelDia, dificultadDe, diasDeSemana, hayAlgoElDia, nombreCortoDia, tituloDelDia, alternarFiltroSemana, type FiltroSemana } from "../logica/semana";
+import { contenidoDelDia, dificultadDe, diasDeSemana, hayTareaPendienteElDia, nombreCortoDia, tituloDelDia, alternarFiltroSemana, type FiltroSemana } from "../logica/semana";
 import { pesosAutomaticos } from "../logica/anchosSemana";
 import { WIDGET_ACTUAL } from "../logica/widgetEscritorio";
 import type { Prioridad, Subtarea, Tarea } from "../modelos/tipos";
@@ -305,14 +304,14 @@ export type TipoNuevo = "tarea" | "evento";
  * Ventana para crear una tarea o un evento con todos sus datos, como la de hábitos:
  * título, fecha, (importancia y dificultad), índole, notas y subtareas.
  */
-export function DialogoNuevo({ tipo, dia, alCerrar }: { tipo: TipoNuevo; dia: Date; alCerrar: () => void }) {
+export function DialogoNuevo({ tipo, dia, alCerrar, prioridadInicial = "ninguna", dificultadInicial = "ninguna", indoleInicial = null }: { tipo: TipoNuevo; dia: Date; alCerrar: () => void; prioridadInicial?: Prioridad; dificultadInicial?: Prioridad; indoleInicial?: string | null }) {
   const crearTarea = useTienda((s) => s.crearTarea);
   const esEvento = tipo === "evento";
   const [titulo, setTitulo] = useState("");
   const [fecha, setFecha] = useState(format(dia, "yyyy-MM-dd"));
-  const [prioridad, setPrioridad] = useState<Prioridad>("ninguna");
-  const [dificultad, setDificultad] = useState<Prioridad>("ninguna");
-  const [indole, setIndole] = useState<string | null>(null);
+  const [prioridad, setPrioridad] = useState<Prioridad>(prioridadInicial);
+  const [dificultad, setDificultad] = useState<Prioridad>(dificultadInicial);
+  const [indole, setIndole] = useState<string | null>(indoleInicial);
   const [notas, setNotas] = useState("");
   const [subtareas, setSubtareas] = useState<Subtarea[]>([]);
   const [colorEvento, setColorEvento] = useState<string | null>(null);
@@ -359,7 +358,7 @@ export function DialogoNuevo({ tipo, dia, alCerrar }: { tipo: TipoNuevo; dia: Da
         {!esEvento && (
           <>
             <SelectorNivel titulo="Importancia" ayuda="Urgencia y valor" valor={prioridad} alElegir={setPrioridad} />
-            <SelectorNivel titulo="Dificultad" ayuda="Tiempo y esfuerzo intelectual" icono={ICONO_DIFICULTAD} valor={dificultad} alElegir={setDificultad} />
+            <SelectorNivel titulo="Dificultad" ayuda="Tiempo y esfuerzo intelectual" etiquetasEnPunta valor={dificultad} alElegir={setDificultad} />
           </>
         )}
         <SelectorIndole valor={indole} alElegir={setIndole} />
@@ -378,19 +377,17 @@ export function DialogoNuevo({ tipo, dia, alCerrar }: { tipo: TipoNuevo; dia: Da
   );
 }
 
-/** El + de la semana: tarea, evento o hábito. */
 /** Con un filtro puesto, el + crea directamente eso (sin preguntar); con "Todos" ofrece las tres opciones. */
-export function tipoDelFiltro(filtro: FiltroSemana): TipoNuevo | "habito" | null {
-  return filtro === "tareas" ? "tarea" : filtro === "eventos" ? "evento" : filtro === "habitos" ? "habito" : null;
-}
-
-export function MenuNuevo({ alElegir, etiqueta = "Añadir", atajo = true, pequeno = false, abrirHacia = "izquierda", directo = null }: { alElegir: (tipo: TipoNuevo | "habito") => void; etiqueta?: string; atajo?: boolean; pequeno?: boolean; abrirHacia?: "izquierda" | "derecha"; /** Si viene, el + abre de inmediato ese formulario, sin menú. */ directo?: TipoNuevo | "habito" | null }) {
+export function MenuNuevo({ alElegir, filtros, etiqueta = "Añadir", atajo = true, pequeno = false, abrirHacia = "izquierda" }: { alElegir: (tipo: TipoNuevo | "habito") => void; filtros: readonly FiltroSemana[]; etiqueta?: string; atajo?: boolean; pequeno?: boolean; abrirHacia?: "izquierda" | "derecha" }) {
   const [abierto, setAbierto] = useState(false);
-  const opciones: { tipo: TipoNuevo | "habito"; nombre: string; icono: ReactNode }[] = [
-    { tipo: "tarea", nombre: "Tarea", icono: <CheckSquare size={16} /> },
-    { tipo: "evento", nombre: "Evento", icono: <CalendarClock size={16} /> },
-    { tipo: "habito", nombre: "Hábito", icono: <Flame size={16} /> },
+  const tipos: { filtro: FiltroSemana; tipo: TipoNuevo | "habito"; nombre: string; icono: ReactNode }[] = [
+    { filtro: "tareas", tipo: "tarea", nombre: "Tarea", icono: <CheckSquare size={16} /> },
+    { filtro: "eventos", tipo: "evento", nombre: "Evento", icono: <CalendarClock size={16} /> },
+    { filtro: "habitos", tipo: "habito", nombre: "Hábito", icono: <Flame size={16} /> },
   ];
+  const opciones = filtros.includes("todos") ? tipos : tipos.filter((o) => filtros.includes(o.filtro));
+  const directo = opciones.length === 1 ? opciones[0].tipo : null;
+  const nombres = new Intl.ListFormat("es", { type: "disjunction" }).format(opciones.map((o) => o.nombre.toLowerCase()));
   return (
     <div className="relative shrink-0">
       <button
@@ -399,7 +396,7 @@ export function MenuNuevo({ alElegir, etiqueta = "Añadir", atajo = true, pequen
         aria-label={etiqueta}
         aria-haspopup={directo ? undefined : "menu"}
         aria-expanded={directo ? undefined : abierto}
-        title={directo === "tarea" ? "Añadir tarea" : directo === "evento" ? "Añadir evento" : directo === "habito" ? "Añadir hábito" : "Añadir tarea, evento o hábito"}
+        title={`Añadir ${nombres}`}
         className={`flex items-center justify-center rounded-full bg-acento text-sobre-acento hover:opacity-90 ${pequeno ? "h-6 w-6" : "h-8 w-8"}`}
         onClick={() => (directo ? alElegir(directo) : setAbierto((a) => !a))}
       >
@@ -408,7 +405,7 @@ export function MenuNuevo({ alElegir, etiqueta = "Añadir", atajo = true, pequen
       {abierto && !directo && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setAbierto(false)} />
-          <div role="menu" aria-label={etiqueta} className={`absolute ${abrirHacia === "derecha" ? "left-0" : "right-0"} z-20 mt-1 w-40 rounded-lg border border-borde bg-panel p-1 shadow-lg`}>
+          <div role="menu" aria-label={etiqueta} className={`absolute ${abrirHacia === "derecha" ? "left-0" : "right-0"} z-20 mt-1 w-40 rounded-lg border border-borde bg-[var(--panel-solido)] p-1 shadow-lg`}>
             {opciones.map((o) => (
               <button
                 key={o.tipo}
@@ -434,6 +431,8 @@ export function MenuNuevo({ alElegir, etiqueta = "Añadir", atajo = true, pequen
 
 export type Alcance = "dia" | "semana";
 const EN_WIDGET = WIDGET_ACTUAL?.id === "semana";
+const CLAVE_HABITOS_HOY_SEMANA = "andamia-semana-habitos-hoy-7-dias";
+type AperturaHabitosHoy = { abierto: boolean; cambiar: (abierto: boolean) => void };
 // El widget recuerda "Hoy" o "7 días" aparte de la ventana grande, y parte en 7 días.
 const CLAVE_ALCANCE = EN_WIDGET ? "andamia-semana-alcance-widget" : "andamia-semana-alcance";
 
@@ -470,10 +469,10 @@ function colorOscuro(color: string): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
 }
 
-/** Los hábitos del día se marcan con un toque en el celular y con el interruptor en el escritorio. */
-function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha?: boolean }) {
-  const celular = !estrecha && !EN_WIDGET;
-  const [abierto, setAbierto] = useState(() => celular && localStorage.getItem("andamia-semana-habitos") !== "cerrado");
+/** Los hábitos se marcan tocando su tarjeta, también en las columnas angostas. */
+function HabitosDia({ dia, ahora, estrecha, enSieteDias = false, panelHoy }: { dia: Date; ahora: Date; estrecha?: boolean; enSieteDias?: boolean; panelHoy?: AperturaHabitosHoy }) {
+  const [abiertoLocal, setAbiertoLocal] = useState(() => !enSieteDias && localStorage.getItem("andamia-semana-habitos") !== "cerrado");
+  const abierto = panelHoy?.abierto ?? abiertoLocal;
   const habitos = useTienda((s) => s.habitos);
   const registros = useTienda((s) => s.registros);
   const registrarHabito = useTienda((s) => s.registrarHabito);
@@ -481,14 +480,14 @@ function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha
   if (!delDia.length) return null;
   const fecha = claveDia(dia);
   const lista = (
-    <ul aria-label="Hábitos" className={celular ? "semana-habitos-movil" : estrecha ? "space-y-1" : "mt-1 grid grid-cols-2 gap-1"}>
+    <ul aria-label="Hábitos" className="semana-habitos-movil">
       {delDia.map(({ habito: h, estado, marcable }) => {
         const hecho = estado === "hecho";
         const marcar = (valor: boolean, origen?: { x: number; y: number }) => {
           if (valor && h.confeti !== false) lanzarConfeti(origen);
           void registrarHabito(h.id, fecha, valor ? { estado: "hecho", valor: h.metaDiaria } : null);
         };
-        if (celular) return (
+        return (
           <li key={h.id} data-testid="habito-semana">
             <button type="button" aria-pressed={hecho} disabled={!marcable} title={h.nombre}
               style={hecho ? { backgroundColor: h.color, color: colorOscuro(h.color) ? "#fff" : "#172033" } : undefined}
@@ -500,46 +499,28 @@ function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha
             </button>
           </li>
         );
-        // Letra negra (la del tema); si el color elegido es oscuro, el fondo toma ese color y la letra va clara.
-        const oscuro = colorOscuro(h.color);
-        const [fuerte, suave] = oscuro ? [85, 70] : [24, 8];
-        return (
-          <li key={h.id} data-testid="habito-semana" style={{ backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${h.color} ${fuerte}%, var(--panel)), color-mix(in srgb, ${h.color} ${suave}%, var(--panel)))`, color: oscuro ? "#ffffff" : undefined, borderColor: `color-mix(in srgb, ${h.color} 55%, var(--panel))`, boxShadow: `0 2px 6px -2px color-mix(in srgb, ${h.color} 45%, transparent)` }} className={`flex min-w-0 items-center ${estrecha ? "rounded-xl" : "rounded-2xl"} border-[1.5px] [&:last-child:nth-child(odd)]:col-span-2 ${estrecha ? "flex-col gap-0.5 px-1 py-0.5" : `gap-2 px-3 ${EN_WIDGET ? "py-0.5" : "py-1.5 lg:py-0.5"}`}`}>
-            
-            {/* Tocar el nombre abre el detalle del hábito al costado; tocarlo de nuevo lo cierra. */}
-            <button type="button" title={h.nombre} aria-label={`Ver ${h.nombre}`} onClick={() => alternarHabito(SECCION, h.id)} className={`min-w-0 truncate ${estrecha ? "w-full text-center text-[11px]" : celular ? "w-2/5 text-left text-sm" : "min-w-[40%] flex-1 text-left text-sm"}`}>
-              {h.nombre}
-            </button>
-            <DeslizadorHabito
-              nombre={h.nombre}
-              color={h.color}
-              hecho={hecho}
-              marcable={marcable}
-              pequeno={estrecha}
-              clase={estrecha ? "w-full shrink-0" : celular ? "min-w-0 flex-1" : "max-w-64 min-w-0 flex-1"}
-              alCambiar={marcar}
-            />
-          </li>
-        );
       })}
     </ul>
   );
 
   return (
-    <div className="semana-habitos-tarjeta mb-1 overflow-hidden rounded-xl border border-borde bg-panel shadow-sm">
+    <div className={`semana-habitos-tarjeta mb-1 overflow-hidden rounded-xl border border-borde bg-panel shadow-sm ${estrecha ? "semana-habitos-angosta" : ""}`}>
       <button
         type="button"
         aria-expanded={abierto}
         aria-label="Hábitos"
         onClick={() => {
-          if (celular) localStorage.setItem("andamia-semana-habitos", abierto ? "cerrado" : "abierto");
-          setAbierto(!abierto);
+          if (panelHoy) {
+            panelHoy.cambiar(!abierto);
+          } else {
+            if (!enSieteDias) localStorage.setItem("andamia-semana-habitos", abierto ? "cerrado" : "abierto");
+            setAbiertoLocal(!abierto);
+          }
         }}
         className={`flex w-full items-center ${estrecha ? "gap-1 px-1.5 py-1 text-[11px]" : `gap-2 text-sm ${EN_WIDGET ? "px-4 py-1" : "px-4 py-2 lg:py-1"}`} font-semibold`}
       >
-        {!celular && <Flame size={estrecha ? 12 : 16} className="text-texto" />}
         <span className="flex-1 text-left">Hábitos</span>
-        <span className={`ml-auto flex items-center justify-center rounded-full bg-suave ${estrecha ? "h-4 w-4" : "h-6 w-6"}`}>{abierto === celular ? <ChevronUp size={estrecha ? 11 : 16} /> : <ChevronDown size={estrecha ? 11 : 16} />}</span>
+        <span className={`ml-auto flex shrink-0 items-center justify-center rounded-full bg-suave ${estrecha ? "h-3 w-3" : "h-6 w-6"}`}>{abierto ? <ChevronUp size={estrecha ? 11 : 16} /> : <ChevronDown size={estrecha ? 11 : 16} />}</span>
       </button>
       {abierto && <div className={estrecha ? "px-0 pb-1" : "px-2 pb-2"}>{lista}</div>}
     </div>
@@ -547,7 +528,7 @@ function HabitosDia({ dia, ahora, estrecha }: { dia: Date; ahora: Date; estrecha
 }
 
 /** Eventos, hábitos y la tarjeta de tareas (pendientes ordenables y completadas) de un día. */
-function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbierta, compacto }: { dia: Date; ahora: Date; verEventos: boolean; verTareas: boolean; verHabitos: boolean; tareaAbierta: string | null; compacto: boolean }) {
+function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbierta, compacto, tareasEstrechas = compacto, panelHoy }: { dia: Date; ahora: Date; verEventos: boolean; verTareas: boolean; verHabitos: boolean; tareaAbierta: string | null; compacto: boolean; tareasEstrechas?: boolean; panelHoy?: AperturaHabitosHoy }) {
   const hayHabitos = useTienda((s) => verHabitos && habitosDelDia(s.habitos, s.registros, dia, ahora).length > 0);
   const tareas = useTienda((s) => s.tareas);
   const listas = useTienda((s) => s.listas);
@@ -569,7 +550,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
           ))}
         </ul>
       )}
-      {verHabitos && <HabitosDia dia={dia} ahora={ahora} />}
+      {verHabitos && <HabitosDia dia={dia} ahora={ahora} enSieteDias={compacto} panelHoy={panelHoy} />}
       {!compacto && !verTareas && verEventos && !hayHabitos && contenido.eventos.length === 0 && <p className="mt-8 text-center text-sm text-tenue">No hay eventos este día. Toca + para añadir.</p>}
       {!compacto && !verTareas && !verEventos && !hayHabitos && <p className="mt-8 text-center text-sm text-tenue">No hay hábitos para este día. Toca + para añadir.</p>}
 
@@ -581,7 +562,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
               <BarraProgreso {...contenido.progreso} />
             </div>
             {pendientes.length > 0 ? (
-              <PendientesOrdenables tareas={pendientes} tareaAbierta={tareaAbierta} hoy={ahora} dia={claveDia(dia)} estrecha={compacto} />
+              <PendientesOrdenables tareas={pendientes} tareaAbierta={tareaAbierta} hoy={ahora} dia={claveDia(dia)} estrecha={tareasEstrechas} />
             ) : (
               <p className="px-2 py-4 text-sm text-tenue">{hechas.length ? "¡Todo listo por hoy!" : "No hay tareas este día. Toca + para añadir."}</p>
             )}
@@ -592,7 +573,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
               {hechas.length > 0 ? (
                 <ul className="mt-1">
                   {hechas.map((t) => (
-                    <FilaTareaSemana key={t.id} tarea={t} abierta={t.id === tareaAbierta} hoy={ahora} estrecha={compacto} />
+                    <FilaTareaSemana key={t.id} tarea={t} abierta={t.id === tareaAbierta} hoy={ahora} estrecha={tareasEstrechas} />
                   ))}
                 </ul>
               ) : (
@@ -651,7 +632,7 @@ function BotonDia({ dia, activo, ahora, alElegir }: { dia: Date; activo: boolean
   const listas = useTienda((s) => s.listas);
   const { setNodeRef, isOver } = useZonaDia(dia);
   const esHoy = isSameDay(dia, ahora);
-  const conAlgo = hayAlgoElDia(tareas, listas, dia, ahora);
+  const conPendientes = hayTareaPendienteElDia(tareas, listas, dia, ahora);
   return (
     <button
       ref={setNodeRef}
@@ -661,13 +642,14 @@ function BotonDia({ dia, activo, ahora, alElegir }: { dia: Date; activo: boolean
       onClick={alElegir}
       data-testid="boton-dia"
       data-dia-activo={activo ? "" : undefined}
+      data-dia-hoy={esHoy ? "" : undefined}
       className={`flex flex-col items-center gap-0.5 rounded-lg py-1 hover:bg-suave ${isOver ? "bg-acento-suave ring-2 ring-acento" : ""}`}
     >
       <span className={`text-xs ${esHoy ? "font-semibold text-acento" : "text-texto"}`}>{nombreCortoDia(dia)}</span>
       <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm tabular-nums ${activo ? "bg-acento font-semibold text-sobre-acento" : esHoy ? "border-2 border-acento font-semibold" : ""}`}>
         {format(dia, "d")}
       </span>
-      <span data-testid={conAlgo ? "punto-dia" : undefined} className={`h-1.5 w-1.5 rounded-full ${conAlgo ? "bg-acento" : "bg-transparent"}`} />
+      <span data-testid={conPendientes ? "punto-dia" : undefined} className={`h-1.5 w-1.5 rounded-full ${conPendientes ? "bg-acento" : "bg-transparent"}`} />
     </button>
   );
 }
@@ -692,7 +674,7 @@ function DiaDelMes({ dia, activo, delMes, ahora, alElegir }: { dia: Date; activo
   const listas = useTienda((s) => s.listas);
   const { setNodeRef, isOver } = useZonaDia(dia);
   const esHoy = isSameDay(dia, ahora);
-  const conAlgo = hayAlgoElDia(tareas, listas, dia, ahora);
+  const conPendientes = hayTareaPendienteElDia(tareas, listas, dia, ahora);
   return (
     <button
       ref={setNodeRef}
@@ -701,6 +683,8 @@ function DiaDelMes({ dia, activo, delMes, ahora, alElegir }: { dia: Date; activo
       aria-label={format(dia, "EEEE d 'de' MMMM", { locale: es })}
       onClick={alElegir}
       data-testid="dia-mes"
+      data-dia-activo={activo ? "" : undefined}
+      data-dia-hoy={esHoy ? "" : undefined}
       className={`flex flex-col items-center gap-0.5 rounded-lg py-0.5 ${isOver ? "bg-acento-suave ring-2 ring-acento" : ""}`}
     >
       <span
@@ -710,7 +694,7 @@ function DiaDelMes({ dia, activo, delMes, ahora, alElegir }: { dia: Date; activo
       >
         {format(dia, "d")}
       </span>
-      <span className={`h-1.5 w-1.5 rounded-full ${conAlgo ? "bg-acento" : "bg-transparent"}`} />
+      <span data-testid={conPendientes ? "punto-dia" : undefined} className={`h-1.5 w-1.5 rounded-full ${conPendientes ? "bg-acento" : "bg-transparent"}`} />
     </button>
   );
 }
@@ -772,27 +756,27 @@ function ColumnaDia({ dia, esHoy, ahora, estilo, angosta = false, elegida = fals
 const ANCHO_DIA_LIBRE = "65px";
 
 /** Contenido de un día angosto: sus eventos (cortos) y, si tiene tareas, un "✓ hechas/total" que abre el día. */
-function ResumenDiaAngosto({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbierta, alAbrir }: { dia: Date; ahora: Date; verEventos: boolean; verTareas: boolean; verHabitos: boolean; tareaAbierta: string | null; alAbrir: () => void }) {
+function ResumenDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbierta, alAbrir, panelHoy, estrecha }: { dia: Date; ahora: Date; verEventos: boolean; verTareas: boolean; verHabitos: boolean; tareaAbierta: string | null; alAbrir: () => void; panelHoy?: AperturaHabitosHoy; estrecha: boolean }) {
   const tareas = useTienda((s) => s.tareas);
   const listas = useTienda((s) => s.listas);
   const contenido = contenidoDelDia(tareas, listas, dia, ahora);
   const { hechas, total } = contenido.progreso;
   return (
-    <div data-testid="resumen-angosto" className="space-y-1.5">
+    <div data-testid="resumen-angosto" className="semana-resumen-angosto flex flex-col gap-1.5">
       {verEventos && contenido.eventos.length > 0 && (
-        <ul aria-label="Eventos" className="space-y-1">
+        <ul aria-label="Eventos" className="semana-eventos space-y-1">
           {contenido.eventos.map((e) => (
             <EventoArrastrable key={e.id} evento={e} abierta={e.id === tareaAbierta} dia={claveDia(dia)} />
           ))}
         </ul>
       )}
-      {verHabitos && <HabitosDia dia={dia} ahora={ahora} estrecha />}
+      {verHabitos && <HabitosDia dia={dia} ahora={ahora} estrecha={estrecha} enSieteDias panelHoy={panelHoy} />}
       {verTareas && total > 0 && (
         <button
           type="button"
           onClick={alAbrir}
           title={`${hechas} de ${total} tareas hechas. Toca para ver el día.`}
-          className="flex w-full items-center justify-center gap-1 rounded-lg bg-panel px-1 py-1.5 text-xs font-medium text-tenue tabular-nums hover:text-texto"
+          className="semana-tareas-resumen flex w-full items-center justify-center gap-1 bg-panel px-1 text-xs font-medium text-tenue tabular-nums hover:text-texto"
         >
           <Check size={13} strokeWidth={3} className="shrink-0 text-acento" />
           {hechas}/{total}
@@ -832,6 +816,32 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
   }, []);
   const esEscritorio = useEsEscritorio();
   const alcance: Alcance = esEscritorio ? alcanceGuardado : "dia";
+  const [habitosHoyAbierto, setHabitosHoyAbierto] = useState(() => localStorage.getItem(CLAVE_HABITOS_HOY_SEMANA) !== "cerrado");
+  useEffect(() => {
+    const sincronizar = (evento: StorageEvent) => {
+      if (evento.key === CLAVE_HABITOS_HOY_SEMANA) setHabitosHoyAbierto(evento.newValue !== "cerrado");
+    };
+    window.addEventListener("storage", sincronizar);
+    return () => window.removeEventListener("storage", sincronizar);
+  }, []);
+  const aperturaHabitosHoy: AperturaHabitosHoy = {
+    abierto: habitosHoyAbierto,
+    cambiar: (abierto) => {
+      setHabitosHoyAbierto(abierto);
+      localStorage.setItem(CLAVE_HABITOS_HOY_SEMANA, abierto ? "abierto" : "cerrado");
+    },
+  };
+  const contenidoDia = useRef<HTMLDivElement>(null);
+  const [anchoDesplazamiento, setAnchoDesplazamiento] = useState(0);
+  useLayoutEffect(() => {
+    const contenido = contenidoDia.current;
+    if (!contenido || !esEscritorio || EN_WIDGET) return;
+    const medir = () => setAnchoDesplazamiento(contenido.offsetWidth - contenido.clientWidth);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(contenido);
+    return () => observador.disconnect();
+  }, [alcance, esEscritorio]);
   const [creando, setCreando] = useState<TipoNuevo | "habito" | null>(null);
   // Día para el que se crea: el elegido, o el de la columna donde se tocó el +.
   const [diaNuevo, setDiaNuevo] = useState(() => new Date());
@@ -866,7 +876,9 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
   const registrosTodos = useTienda((s) => s.registros);
   // Con el filtro "Hábitos", cuentan los hábitos que faltan por marcar.
   const vacios = contenidos.map((c, i) =>
-    verTareas
+    esEscritorio && verEventos && c.eventos.length > 1
+      ? false
+      : verTareas
       ? !c.tareas.some((t) => t.estado === "pendiente")
       : verEventos
         ? c.eventos.length === 0
@@ -901,9 +913,9 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
     return false;
   });
   return (
-    <div className={`flex min-h-0 flex-1 flex-col ${!EN_WIDGET && alcance === "dia" ? `semana-agenda ${esEscritorio ? "semana-pc" : "semana-movil"}` : ""}`}>
+    <div className={`flex min-h-0 flex-1 flex-col ${esEscritorio ? "semana-escritorio semana-agenda semana-pc" : "semana-agenda semana-movil"} ${EN_WIDGET ? "widget-semana-pc" : ""}`}>
       <ArrastreSemana ahora={ahora}>
-      <header data-widget-cabecera className={`px-4 sm:px-6 ${EN_WIDGET ? "pt-1 pb-1 pr-16 sm:pr-16" : "pt-4 pb-2"}`}>
+      <header data-widget-cabecera style={{ "--semana-gutter": `${anchoDesplazamiento}px` } as CSSProperties} className="px-4 pt-4 pb-2 sm:px-6">
         <div className={`flex items-center ${esEscritorio ? "gap-2" : "gap-1 min-[450px]:gap-2"}`}>
           <div className={`agenda-periodo flex shrink-0 items-center ${esEscritorio ? "-my-1 rounded-lg border border-borde bg-panel p-0.5" : ""}`}>
             <button type="button" aria-label={verMes ? "Mes anterior" : "Semana anterior"} className="rounded-md border border-borde bg-panel p-0.5 text-texto hover:bg-suave min-[450px]:p-1" onClick={() => mover(-1)}>
@@ -950,15 +962,15 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
             ))}
           </div>
           {/* Un solo +, junto a los filtros: añade en el día marcado (con 7 días, el de la tarjeta tocada). */}
-          <MenuNuevo directo={tipoDelFiltro(filtro.length === 1 ? filtro[0] : "todos")} alElegir={(tipo) => nuevoEn(tipo, elegido)} />
+          <MenuNuevo filtros={filtro} alElegir={(tipo) => nuevoEn(tipo, elegido)} />
         </div>
 
 
         {alcance === "dia" && (
-          <div {...gestos} data-testid="zona-dias" className="touch-none select-none">
+          <div {...gestos} data-testid="zona-dias" className="relative touch-none select-none">
             {verMes ? (
-              <div className="mt-2 rounded-xl bg-panel p-2 shadow-sm" role="group" aria-label="Días del mes">
-                <div className="grid grid-cols-7 gap-1">
+              <div className="semana-mes mt-2 rounded-xl bg-panel p-2 shadow-sm" role="group" aria-label="Días del mes">
+                <div className="semana-mes-nombres grid grid-cols-7 gap-1">
                   {dias.map((d) => (
                     <span key={d.toISOString()} className="text-center text-xs font-medium text-texto">
                       {nombreCortoDia(d)}
@@ -966,7 +978,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                   ))}
                 </div>
                 {semanasDelMes(elegido).map((semana) => (
-                  <div key={semana[0].toISOString()} className="grid grid-cols-7 gap-1">
+                  <div key={semana[0].toISOString()} className="semana-mes-fila grid grid-cols-7 gap-1">
                     {semana.map((d) => (
                       <DiaDelMes key={d.toISOString()} dia={d} activo={isSameDay(d, elegido)} delMes={isSameMonth(d, elegido)} ahora={ahora} alElegir={() => elegirDia(d)} />
                     ))}
@@ -987,7 +999,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
       </header>
 
       {alcance === "dia" ? (
-        <div data-widget-desplazable className={`min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 ${EN_WIDGET ? "pb-3" : "pb-8"}`}>
+        <div ref={contenidoDia} data-widget-desplazable className={`min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 ${EN_WIDGET ? "pb-3" : "pb-8"}`}>
           <div>
             <ContenidoDia dia={elegido} ahora={ahora} verEventos={verEventos} verTareas={verTareas} verHabitos={verHabitos} tareaAbierta={tareaAbierta} compacto={false} />
           </div>
@@ -996,11 +1008,29 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
         </div>
       ) : (
         // En el computador: los 7 días uno al lado del otro, cada uno en su columna.
-        <div data-widget-desplazable className={`min-h-0 flex-1 overflow-auto px-4 sm:px-6 ${EN_WIDGET ? "pt-1 pb-3" : "pt-2 pb-2"}`}>
+        <div ref={contenidoDia} data-widget-desplazable className={`min-h-0 flex-1 overflow-auto px-4 sm:px-6 ${EN_WIDGET ? "pt-1 pb-3" : "pt-2 pb-2"}`}>
           <div className={`flex ${EN_WIDGET ? "min-h-full" : "min-h-[calc(100%-2.25rem)]"}`}>
             {dias.map((d, i) => {
               const esHoy = isSameDay(d, ahora);
               const angosta = anchos.angosta(i);
+              const abrirDia = () => {
+                setElegido(d);
+                setAlcance("dia");
+              };
+              const resumir = angosta || (!esHoy && verTareas && !contenidos[i].tareas.some((t) => t.estado === "pendiente"));
+              const resumen = resumir && (
+                <ResumenDia
+                  dia={d}
+                  ahora={ahora}
+                  verEventos={verEventos}
+                  verTareas={verTareas}
+                  verHabitos={verHabitos}
+                  tareaAbierta={tareaAbierta}
+                  panelHoy={esHoy ? aperturaHabitosHoy : undefined}
+                  alAbrir={abrirDia}
+                  estrecha={angosta}
+                />
+              );
               if (angosta) {
                 return (
                   <Fragment key={d.toISOString()}>
@@ -1012,18 +1042,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                         <span className={`text-lg font-semibold tabular-nums ${esHoy ? "text-acento" : ""}`}>{format(d, "d")}</span>
                       </h2>
                     </div>
-                    <ResumenDiaAngosto
-                      dia={d}
-                      ahora={ahora}
-                      verEventos={verEventos}
-                      verTareas={verTareas}
-                      verHabitos={verHabitos}
-                      tareaAbierta={tareaAbierta}
-                      alAbrir={() => {
-                        setElegido(d);
-                        setAlcance("dia");
-                      }}
-                    />
+                    {resumen}
                   </ColumnaDia>
                   </Fragment>
                 );
@@ -1039,7 +1058,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                       {esHoy && <span className="text-xs font-medium text-acento">Hoy</span>}
                     </h2>
                   </div>
-                  <ContenidoDia dia={d} ahora={ahora} verEventos={verEventos} verTareas={verTareas} verHabitos={verHabitos} tareaAbierta={tareaAbierta} compacto />
+                  {resumen || <ContenidoDia dia={d} ahora={ahora} verEventos={verEventos} verTareas={verTareas} verHabitos={verHabitos} tareaAbierta={tareaAbierta} compacto tareasEstrechas={!esEscritorio} panelHoy={esHoy ? aperturaHabitosHoy : undefined} />}
                 </ColumnaDia>
                 </Fragment>
               );

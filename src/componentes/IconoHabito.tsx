@@ -19,11 +19,17 @@ export const ICONOS_HABITO: Record<string, LucideIcon> = {
   corazon: Heart,
 };
 
-export function IconoHabito({ nombre, color, tamano = 18 }: { nombre: string; color: string; tamano?: number }) {
+export function estiloIconoHabito(color: string) {
+  const tinta = `color-mix(in srgb, ${color} 75%, black)`;
+  return { color: tinta, borderColor: tinta, backgroundColor: `color-mix(in srgb, ${color} 20%, white)` };
+}
+
+export function IconoHabito({ nombre, color, tintado = false }: { nombre: string; color: string; tintado?: boolean }) {
   const Icono = ICONOS_HABITO[nombre] ?? Star;
   return (
-    <span className="flex shrink-0 items-center justify-center rounded-full" style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, width: tamano + 14, height: tamano + 14 }}>
-      <Icono size={tamano} style={{ color }} />
+    <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-white"
+      style={tintado ? estiloIconoHabito(color) : { color }}>
+      <Icono size={17} fill="currentColor" />
     </span>
   );
 }

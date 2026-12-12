@@ -123,16 +123,18 @@ export function diasDeSemanaWidget(e: Estado, ahora: Date) {
   const dias = Array.from({ length: SEMANAS_WIDGET * 7 }, (_, i) => addDays(lunes, i));
   return dias.map((dia) => {
     const c = contenidoDelDia(e.tareas, e.listas, dia, ahora);
+    const fecha = format(dia, "yyyy-MM-dd");
     const pendientes = c.tareas.filter((t) => t.estado === "pendiente");
     const hechas = c.tareas.filter((t) => t.estado === "completada");
     return {
-      fecha: format(dia, "yyyy-MM-dd"),
+      fecha,
       nombre: nombreCortoDia(dia),
       numero: dia.getDate(),
       mes: format(dia, "MMM yyyy", { locale: es }).replace(".", ""),
       hoy: isSameDay(dia, ahora),
       titulo: tituloDelDia(dia, ahora),
       eventos: c.eventos.slice(0, MAX_TAREAS).map(evento),
+      pendientesDelDia: pendientes.filter((t) => diaDe(t) === fecha).map((t) => t.id),
       tareas: [...pendientes, ...hechas].slice(0, MAX_TAREAS).map(tarea),
       /** Hábitos de ese día, con su píldora para marcarlos desde el widget. */
       habitos: habitosDelDia(e.habitos, e.registros, dia, ahora).map((h) => ({ id: h.habito.id, nombre: h.habito.nombre, color: h.habito.color, hecho: h.estado === "hecho", marcable: h.marcable })),

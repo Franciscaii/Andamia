@@ -88,17 +88,17 @@ final class DatosWidget {
         prefs(c).edit().putString("filtro_" + idWidget, filtro).apply();
     }
 
-    static java.util.List<String> filtrosSemana(Context c, int idWidget) {
+    static java.util.List<String> filtros(Context c, int idWidget) {
         return java.util.Arrays.asList(filtro(c, idWidget).split(","));
     }
 
-    static void alternarFiltroSemana(Context c, int idWidget, String elegido) {
+    static void alternarFiltro(Context c, int idWidget, String elegido) {
         if ("todos".equals(elegido)) {
             elegirFiltro(c, idWidget, elegido);
             return;
         }
         if (!"tareas".equals(elegido) && !"eventos".equals(elegido) && !"habitos".equals(elegido)) return;
-        java.util.List<String> seleccion = new java.util.ArrayList<>(filtrosSemana(c, idWidget));
+        java.util.List<String> seleccion = new java.util.ArrayList<>(filtros(c, idWidget));
         if (seleccion.contains("todos")) seleccion.clear();
         if (seleccion.contains(elegido)) {
             if (seleccion.size() == 1) return;

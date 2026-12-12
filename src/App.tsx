@@ -26,6 +26,7 @@ import { VistaBusqueda } from "./vistas/VistaBusqueda";
 import { VistaCalendario } from "./vistas/VistaCalendario";
 import { DetalleHabito, VistaHabitos } from "./vistas/VistaHabitos";
 import { VistaMatriz } from "./vistas/VistaMatriz";
+import { VistaRuleta } from "./vistas/VistaRuleta";
 import { VistaEstadisticas } from "./vistas/VistaEstadisticas";
 import { VistaSemana } from "./vistas/VistaSemana";
 import { VistaTareas } from "./vistas/VistaTareas";
@@ -50,7 +51,9 @@ function Vista({ ruta }: { ruta: ReturnType<typeof useRuta> }) {
       ) : ruta.seccion.tipo === "calendario" ? (
         <VistaCalendario modo={ruta.seccion.modo} tareaAbierta={ruta.tareaId} />
       ) : ruta.seccion.tipo === "matriz" ? (
-        <VistaMatriz tareaAbierta={ruta.tareaId} />
+        esAppNativa() ? <VistaSemana tareaAbierta={ruta.tareaId} /> : <VistaMatriz tareaAbierta={ruta.tareaId} />
+      ) : ruta.seccion.tipo === "ruleta" ? (
+        puenteEscritorio() ? <VistaRuleta /> : <VistaSemana tareaAbierta={null} />
       ) : ruta.seccion.tipo === "habitos" ? (
         <VistaHabitos />
       ) : ruta.seccion.tipo === "estadisticas" ? (

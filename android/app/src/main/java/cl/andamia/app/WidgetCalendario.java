@@ -50,7 +50,7 @@ public class WidgetCalendario extends AppWidgetProvider {
             String mes = intent.getStringExtra(EXTRA_MES);
             String filtro = intent.getStringExtra(EXTRA_FILTRO);
             if (mes != null) DatosWidget.elegirDia(contexto, id, mes + "|" + mesActual());
-            if (filtro != null) DatosWidget.elegirFiltro(contexto, id, filtro);
+            if (filtro != null) DatosWidget.alternarFiltro(contexto, id, filtro);
             dibujar(contexto, AppWidgetManager.getInstance(contexto), id);
             return;
         }
@@ -112,7 +112,7 @@ public class WidgetCalendario extends AppWidgetProvider {
         int acento = FabricaListaHoy.color(contexto, R.color.widget_acento);
         int sobreAcento = FabricaListaHoy.color(contexto, R.color.widget_boton_texto);
         int suave = FabricaListaHoy.color(contexto, R.color.widget_evento_suave);
-        String filtro = DatosWidget.filtro(contexto, idWidget);
+        java.util.List<String> filtros = DatosWidget.filtros(contexto, idWidget);
 
         vista.setTextColor(R.id.cal_mes, texto);
         vista.setInt(R.id.cal_atras, "setColorFilter", texto);
@@ -124,7 +124,7 @@ public class WidgetCalendario extends AppWidgetProvider {
 
         TemaWidget.tenirFondo(vista, R.id.cal_filtros, suave);
         for (int i = 0; i < FILTROS.length; i++) {
-            boolean elegido = FILTROS[i].equals(filtro);
+            boolean elegido = filtros.contains(FILTROS[i]);
             vista.setInt(BOTONES_FILTRO[i], "setBackgroundResource", R.drawable.widget_filtro_elegido);
             TemaWidget.tenirFondo(vista, BOTONES_FILTRO[i], elegido ? acento : controles);
             vista.setTextColor(BOTONES_FILTRO[i], elegido ? sobreAcento : texto);
@@ -151,7 +151,7 @@ public class WidgetCalendario extends AppWidgetProvider {
         }
 
         int[] t = Widgets.tamano(contexto, gestor, idWidget, ALTO_CABECERA_DP);
-        Bitmap imagen = Dibujos.calendario(contexto, mes, t[0], t[1], t[2] / 100f, acento, filtro, false);
+        Bitmap imagen = Dibujos.calendario(contexto, mes, t[0], t[1], t[2] / 100f, acento, filtros, false);
         vista.setImageViewBitmap(R.id.cal_imagen, imagen);
         vista.setOnClickPendingIntent(R.id.cal_imagen, Widgets.abrirApp(contexto, "andamia://calendario", 40));
         vista.setOnClickPendingIntent(R.id.cal_nueva, TareaRapida.abrir(contexto, idWidget, "calendario"));

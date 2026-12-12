@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CalendarDays, CalendarRange, ChartArea, ChartPie, Flame, Grid2x2, Settings, Tag } from "lucide-react";
 import { hashDe, type Seccion } from "../logica/ruta";
+import { esAppNativa } from "../logica/plataforma";
 
 /** Menú del celular: una franja abajo con iconos; la tuerca abre la pantalla Configuración. */
 export function BarraInferior({ seccion }: { seccion: Seccion }) {
@@ -21,7 +22,7 @@ export function BarraInferior({ seccion }: { seccion: Seccion }) {
       {icono("Semana", { tipo: "vista", vista: "semana" }, esSemana, <CalendarDays size={26} />)}
       {icono("Calendario", { tipo: "calendario", modo: seccion.tipo === "calendario" ? seccion.modo : "mes" }, seccion.tipo === "calendario", <CalendarRange size={26} />)}
       {icono("Hábitos", { tipo: "habitos" }, seccion.tipo === "habitos", <Flame size={26} />)}
-      {icono("Matriz", { tipo: "matriz" }, seccion.tipo === "matriz", <Grid2x2 size={26} />)}
+      {!esAppNativa() && icono("Matriz", { tipo: "matriz" }, seccion.tipo === "matriz", <Grid2x2 size={26} />)}
       {icono("Estadística Tareas", { tipo: "estadisticas", de: "tareas" }, seccion.tipo === "estadisticas" && seccion.de === "tareas", <ChartPie size={26} />)}
       {icono("Estadística Hábitos", { tipo: "estadisticas", de: "habitos" }, seccion.tipo === "estadisticas" && seccion.de === "habitos", <ChartArea size={26} />)}
     </nav>

@@ -82,8 +82,10 @@ export function contenidoDelDia(tareas: Tarea[], listas: Lista[], dia: Date, aho
   return { eventos, tareas: deTareas, progreso: progresoDe(deTareas) };
 }
 
-/** Si el día tiene alguna tarea o evento, para marcarlo con un punto en la tira de la semana. */
-export function hayAlgoElDia(tareas: Tarea[], listas: Lista[], dia: Date, ahora: Date = new Date()): boolean {
-  const { eventos, tareas: deTareas } = contenidoDelDia(tareas, listas, dia, ahora);
-  return eventos.length > 0 || deTareas.length > 0;
+/** El punto señala tareas pendientes asignadas a esa fecha. */
+export function hayTareaPendienteElDia(tareas: Tarea[], listas: Lista[], dia: Date, ahora: Date = new Date()): boolean {
+  return contenidoDelDia(tareas, listas, dia, ahora).tareas.some((t) => {
+    const fecha = fechaDeTarea(t);
+    return t.estado === "pendiente" && fecha !== null && isSameDay(fecha, dia);
+  });
 }

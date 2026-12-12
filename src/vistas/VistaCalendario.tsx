@@ -13,10 +13,11 @@ import { useTienda } from "../datos/tienda";
 import { claveDia, diasDeMes, diasDeSemana, entradasDelDia, entradasEnRango, venceEnDia, venceEnHora, type EntradaCalendario } from "../logica/calendario";
 import { interpretarEntrada } from "../logica/entradaRapida";
 import { habitosDelDia, type HabitoDelDia } from "../logica/habitos";
+import { puenteEscritorio } from "../logica/puenteEscritorio";
 import { hashDe, irA, type ModoCalendario } from "../logica/ruta";
 import { alternarFiltroSemana, type FiltroSemana } from "../logica/semana";
 import { DialogoHabito } from "./VistaHabitos";
-import { DialogoNuevo, FILTROS, MenuNuevo, tipoDelFiltro, verDiaEnSemana, type TipoNuevo } from "./VistaSemana";
+import { DialogoNuevo, FILTROS, MenuNuevo, verDiaEnSemana, type TipoNuevo } from "./VistaSemana";
 import type { Tarea } from "../modelos/tipos";
 import { WIDGET_ACTUAL } from "../logica/widgetEscritorio";
 
@@ -313,7 +314,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
   const chipsDe = (lista: EntradaCalendario[]) => lista.map((e) => <Chip key={e.clave} tarea={e.tarea} fecha={e.fecha} esOcurrencia={e.esOcurrencia} idArrastre={e.esOcurrencia ? `ocurrencia:${e.clave}` : undefined} alAbrir={() => abrir(e.tarea.id)} />);
 
   return (
-    <div className={`flex min-h-0 flex-1 flex-col ${modo === "mes" && !EN_WIDGET ? "calendario-movil" : ""}`}>
+    <div className={`calendario-vista flex min-h-0 flex-1 flex-col ${modo === "mes" && !EN_WIDGET ? "calendario-movil" : ""}`}>
       {modo === "mes" ? (
         <header className={`flex items-center gap-2 px-4 sm:px-5 ${EN_WIDGET ? "pt-1 pb-1.5 pr-12 sm:pr-12" : "pt-4 pb-2"}`}>
           <div className={`agenda-periodo flex shrink-0 items-center ${EN_WIDGET ? "-my-1 rounded-lg border border-borde bg-panel p-0.5" : "lg:-my-1 lg:rounded-lg lg:border lg:border-borde lg:bg-panel lg:p-0.5"}`}>
@@ -328,7 +329,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
             </button>
           </div>
           <div role="group" aria-label="Mostrar" className="agenda-filtros ml-auto flex shrink-0 gap-0.5 rounded-md bg-suave p-0.5">
-            {FILTROS_MES.map((f) => (
+            {(!EN_WIDGET && puenteEscritorio() ? FILTROS : FILTROS_MES).map((f) => (
               <button
                 key={f.id}
                 type="button"
@@ -340,7 +341,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
               </button>
             ))}
           </div>
-          <MenuNuevo directo={tipoDelFiltro(filtro.length === 1 ? filtro[0] : "todos")} alElegir={(tipo) => {
+          <MenuNuevo filtros={filtro} alElegir={(tipo) => {
             // El formulario sale con el día marcado (si se ve en este mes).
             ultimoToque.current = null;
             setDiaNuevo(isSameMonth(diaElegido, fecha) ? diaElegido : null);
@@ -385,7 +386,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
           announcements: { onDragStart: () => "Tarea tomada.", onDragOver: () => "", onDragEnd: () => "Tarea soltada.", onDragCancel: () => "Movimiento cancelado." },
         }}
       >
-        <div className={`flex min-h-0 flex-1 gap-3 ${EN_WIDGET ? "pb-3" : "pb-2 lg:pb-1"} ${modo === "mes" ? "px-4 sm:px-5" : "px-5"}`}>
+        <div className={`calendario-contenido flex min-h-0 flex-1 gap-3 ${EN_WIDGET ? "pb-3" : "pb-2 lg:pb-1"} ${modo === "mes" ? "px-4 sm:px-5" : "px-5"}`}>
           {modo === "mes" ? (
             <div className="calendario-mes flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-borde bg-panel">
               <div className="calendario-nombres grid grid-cols-7 border-b border-borde">
