@@ -19,8 +19,21 @@ export const claseTituloCampo = "mb-1 text-xs font-semibold tracking-wide text-t
 export const ICONO_IMPORTANCIA: LucideIcon = Flag;
 export const ICONO_DIFICULTAD: LucideIcon = Brain;
 
+export function IndicadorCarga({ nivel, enPunta = false }: { nivel: Prioridad; enPunta?: boolean }) {
+  return (
+    <span className="matriz-dificultad" data-nivel={nivel} data-en-punta={enPunta || undefined} aria-hidden="true">
+      <ICONO_DIFICULTAD size={13} />
+      <span className="semana-barras-nivel">
+        <i data-lleno={nivel !== "ninguna" || undefined} />
+        <i data-lleno={nivel === "media" || nivel === "alta" || undefined} />
+        <i data-lleno={nivel === "alta" || undefined} />
+      </span>
+    </span>
+  );
+}
+
 /** Alta, media, baja o ninguna, con el color de la semana (rojo, amarillo, azul). */
-export function SelectorNivel({ titulo, ayuda, valor, alElegir, icono: Icono = ICONO_IMPORTANCIA }: { titulo: string; ayuda: string; valor: Prioridad; alElegir: (v: Prioridad) => void; icono?: LucideIcon }) {
+export function SelectorNivel({ titulo, ayuda, valor, alElegir, icono: Icono = ICONO_IMPORTANCIA, etiquetasEnPunta = false }: { titulo: string; ayuda: string; valor: Prioridad; alElegir: (v: Prioridad) => void; icono?: LucideIcon; etiquetasEnPunta?: boolean }) {
   return (
     <section role="group" aria-label={titulo}>
       <h3 className={claseTituloCampo}>
@@ -31,12 +44,18 @@ export function SelectorNivel({ titulo, ayuda, valor, alElegir, icono: Icono = I
           <button
             key={p.valor}
             type="button"
+            aria-label={etiquetasEnPunta ? p.nombre : undefined}
+            title={etiquetasEnPunta ? p.nombre : undefined}
             aria-pressed={valor === p.valor}
             onClick={() => alElegir(p.valor)}
             className={`flex flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-xs ${valor === p.valor ? "border-acento bg-acento-suave font-medium" : "border-borde hover:bg-suave"}`}
           >
-            <Icono size={12} style={{ color: COLOR_NIVEL[p.valor] }} />
-            {p.nombre}
+            {etiquetasEnPunta ? <IndicadorCarga nivel={p.valor} enPunta /> : (
+              <>
+                <Icono size={12} style={{ color: COLOR_NIVEL[p.valor] }} />
+                {p.nombre}
+              </>
+            )}
           </button>
         ))}
       </div>

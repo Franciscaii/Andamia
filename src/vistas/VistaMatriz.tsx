@@ -1,21 +1,24 @@
 import { EnlaceAjustesWidget } from "../componentes/EnlaceAjustesWidget";
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as EventoTeclado, type PointerEvent as EventoPuntero } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent as EventoTeclado, type PointerEvent as EventoPuntero } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, ChevronDown, Plus, Tag } from "lucide-react";
+import { CalendarDays, Check, Plus } from "lucide-react";
+import { format } from "date-fns";
 import { colisionTareasEnZonas } from "../componentes/colision";
-import { datosDesdeEntrada } from "../componentes/EntradaRapida";
-import { COLOR_PRIORIDAD, FilaTarea } from "../componentes/FilaTarea";
-import { claseCampo, Modal } from "../componentes/Modal";
+import { IndicadorCarga } from "../componentes/CamposTarea";
+import { FiltrosTareas } from "../componentes/FiltrosTareas";
 import { useTienda } from "../datos/tienda";
-import { interpretarEntrada } from "../logica/entradaRapida";
+import { fechaDeTarea } from "../logica/fechas";
+import { dificultadDe } from "../logica/semana";
+import { textoSobre } from "../logica/temas";
 import { ordenEntre } from "../logica/vistas";
-import { CUADRANTES, prioridadDeCuadrante, repartirEnCuadrantes, type Cuadrante, type IdCuadrante } from "../logica/matriz";
+import { CUADRANTES, prioridadDeCuadrante, repartirEnCuadrantes, type Cuadrante, type FiltrosMatriz, type IdCuadrante } from "../logica/matriz";
 import { irA } from "../logica/ruta";
 import { acotar, guardarDivision, leerDivision, type DivisionMatriz } from "../logica/divisionMatriz";
-import { LISTA_BANDEJA, type Etiqueta, type Tarea } from "../modelos/tipos";
+import type { Prioridad, Tarea } from "../modelos/tipos";
 import { WIDGET_ACTUAL } from "../logica/widgetEscritorio";
+import { DialogoNuevo } from "./VistaSemana";
 
 /** Widget Matriz del PC: siempre los 4 cuadrantes a la vista (2×2), cada uno con su propio desplazamiento. */
 const EN_WIDGET = WIDGET_ACTUAL?.id === "matriz";
@@ -24,122 +27,75 @@ const SECCION = { tipo: "matriz" } as const;
 
 const esCuadrante = (id: string) => CUADRANTES.some((c) => c.id === id);
 const colision = colisionTareasEnZonas(esCuadrante);
-
 function TarjetaMatriz({ tarea, abierta, cuadrante }: { tarea: Tarea; abierta: boolean; cuadrante: IdCuadrante }) {
   const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({ id: tarea.id, data: { cuadrante } });
   return (
-    <FilaTarea
-      tarea={tarea}
-      abierta={abierta}
-      alAbrir={() => irA(SECCION, tarea.id)}
-      mostrarLista
-      refFila={setNodeRef}
-      estilo={{ opacity: isDragging ? 0.35 : 1, transform: CSS.Translate.toString(transform), transition }}
-      asaProps={{ ...attributes, ...listeners }}
-    />
+    <li ref={setNodeRef} data-testid="fila-tarea" className="min-w-0" style={{ opacity: isDragging ? 0.35 : 1, transform: CSS.Translate.toString(transform), transition }}>
+      <FichaMatriz tarea={tarea} abierta={abierta} asa={{ ...attributes, ...listeners }} />
+    </li>
+  );
+}
+
+function FichaMatriz({ tarea, abierta = false, asa }: { tarea: Tarea; abierta?: boolean; asa?: HTMLAttributes<HTMLButtonElement> }) {
+  const completar = useTienda((s) => s.completarTarea);
+  const etiquetas = useTienda((s) => s.etiquetas);
+  const fecha = fechaDeTarea(tarea);
+  const dificultad = dificultadDe(tarea);
+  const hecha = tarea.estado === "completada";
+  const titulo = tarea.titulo || "Sin título";
+  return (
+    <article className="matriz-ficha" data-abierta={abierta || undefined}>
+      {asa ? <button type="button" {...asa} className="matriz-cinta" aria-label={`Mover ${titulo}`} /> : <span className="matriz-cinta" aria-hidden />}
+      <div className="matriz-ficha-meta">
+        {fecha && <time className="matriz-fecha" dateTime={format(fecha, "yyyy-MM-dd")}><CalendarDays size={11} aria-hidden />{format(fecha, "dd/MM/yy")}</time>}
+        {dificultad !== "ninguna" && (
+          <span className="ml-auto inline-flex" title={`Dificultad ${dificultad}`}>
+            <span className="sr-only">Dificultad {dificultad}</span>
+            <IndicadorCarga nivel={dificultad} />
+          </span>
+        )}
+      </div>
+      <div className="matriz-ficha-titulo">
+        <button type="button" className="matriz-casilla" role="checkbox" aria-checked={hecha} aria-label={`Completar: ${titulo}`} onClick={() => void completar(tarea.id, !hecha)}>{hecha && <Check size={12} />}</button>
+        <button type="button" title={EN_WIDGET ? titulo : undefined} className={`min-w-0 text-left ${EN_WIDGET ? "line-clamp-2" : ""} ${asa ? "cursor-grab touch-none" : ""}`} onPointerDown={asa?.onPointerDown} onClick={() => irA(SECCION, tarea.id)}>{titulo}</button>
+      </div>
+      {tarea.etiquetas.length > 0 && <div className="matriz-ficha-etiquetas">
+        {tarea.etiquetas.map((id) => {
+          const etiqueta = etiquetas.find((item) => item.nombre === id);
+          const color = etiqueta?.color ?? "#636979";
+          return <span key={id} className="truncate" style={{ backgroundColor: color, color: textoSobre(color) }}>{etiqueta?.nombreVisible ?? id}</span>;
+        })}
+      </div>}
+    </article>
   );
 }
 
 /** Selector de etiqueta del celular: en vez de la ventana del sistema, una lista propia debajo del botón. */
-function SelectorEtiqueta({ etiquetas, valor, alElegir }: { etiquetas: Etiqueta[]; valor: string | null; alElegir: (nombre: string | null) => void }) {
-  const [abierto, setAbierto] = useState(false);
-  const actual = etiquetas.find((e) => e.nombre === valor);
-  const elegir = (nombre: string | null) => {
-    alElegir(nombre);
-    setAbierto(false);
-  };
-  // Píldora con borde y punto del color de la etiqueta, como en Estadísticas.
-  const opcion = (nombre: string | null, texto: string, color: string | null) => {
-    const activa = nombre === valor;
-    const c = color ?? "var(--tenue)";
-    return (
-      <li key={nombre ?? "todas"}>
-        <button
-          type="button"
-          role="option"
-          aria-selected={activa}
-          onClick={() => elegir(nombre)}
-          className={`flex w-full items-center gap-2 rounded-full border px-3 py-2 text-left text-sm ${activa ? "font-semibold" : ""}`}
-          style={{ borderColor: `color-mix(in srgb, ${c} 67%, transparent)`, background: activa ? `color-mix(in srgb, ${c} 20%, transparent)` : undefined }}
-        >
-          <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c }} />
-          <span className="min-w-0 flex-1 truncate">{texto}</span>
-          {activa && <Check size={16} className="shrink-0 text-acento" />}
-        </button>
-      </li>
-    );
-  };
-  return (
-    <>
-      <button
-        type="button"
-        aria-label="Filtrar por etiqueta"
-        aria-haspopup="dialog"
-        aria-expanded={abierto}
-        onClick={() => setAbierto(true)}
-        className="flex items-center gap-2 rounded-xl border border-borde bg-panel px-3 py-2 text-sm font-medium shadow-sm"
-      >
-        <Tag size={16} className="text-tenue" />
-        <span className="max-w-40 truncate">{actual ? actual.nombreVisible : "Todas las etiquetas"}</span>
-        <ChevronDown size={16} className="text-tenue" />
-      </button>
-      {abierto && (
-        <Modal titulo="Etiquetas" alCerrar={() => setAbierto(false)}>
-          <ul role="listbox" aria-label="Etiquetas" className="flex flex-col gap-2">
-            {opcion(null, "Todas las etiquetas", null)}
-            {etiquetas.map((e) => opcion(e.nombre, e.nombreVisible, e.color))}
-          </ul>
-        </Modal>
-      )}
-    </>
-  );
-}
-
-function ZonaCuadrante({ numero, cuadrante, tareas, tareaAbierta, listaId, etiqueta, clase = "" }: { clase?: string; numero: number; cuadrante: Cuadrante; tareas: Tarea[]; tareaAbierta: string | null; listaId: string | null; etiqueta: string | null }) {
-  const crearTarea = useTienda((s) => s.crearTarea);
-  const listas = useTienda((s) => s.listas);
+function ZonaCuadrante({ numero, cuadrante, tareas, tareaAbierta, alAnadir, clase = "" }: { clase?: string; numero: number; cuadrante: Cuadrante; tareas: Tarea[]; tareaAbierta: string | null; alAnadir: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: cuadrante.id });
-  const [texto, setTexto] = useState("");
-
-  const crear = async (e: FormEvent) => {
-    e.preventDefault();
-    const lectura = interpretarEntrada(texto, new Date(), listas);
-    if (!lectura.titulo) return;
-    setTexto("");
-    // La nueva tarea hereda el cuadrante y los filtros activos, para que se vea al crearla.
-    await crearTarea(datosDesdeEntrada(lectura, { prioridad: cuadrante.prioridad, listaId: listaId ?? LISTA_BANDEJA, etiqueta: etiqueta ?? undefined }));
-  };
 
   return (
-    <section ref={setNodeRef} aria-label={cuadrante.nombre} data-testid="cuadrante" className={`flex min-w-0 flex-col rounded-xl border bg-panel ${EN_WIDGET ? "min-h-0 p-2" : "min-h-64 p-3 lg:min-h-0"} ${clase} ${isOver ? "border-acento bg-acento-suave" : "border-borde"}`}>
-      <header className="mb-2 flex items-start gap-2">
-        <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold" style={{ borderColor: COLOR_PRIORIDAD[cuadrante.prioridad], color: COLOR_PRIORIDAD[cuadrante.prioridad] }}>
+    <section ref={setNodeRef} aria-label={cuadrante.nombre} data-testid="cuadrante" data-cuadrante={cuadrante.id} data-arrastre={isOver || undefined} className={`matriz-cuadrante flex min-w-0 flex-col ${EN_WIDGET ? "min-h-0" : "min-h-64 lg:min-h-0"} ${clase}`}>
+      <header className="matriz-cuadrante-cabecera">
+        <span aria-hidden className="matriz-numero">
           {numero}
         </span>
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold">
-            {cuadrante.nombre} <span className="font-normal text-tenue">{tareas.length}</span>
-          </h2>
-          <p className="text-xs text-tenue">{cuadrante.ayuda}</p>
-        </div>
+        <h2 className="min-w-0 text-base font-extrabold lg:text-xl">{cuadrante.nombre}</h2>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {tareas.length > 0 ? (
-          <SortableContext id={cuadrante.id} items={tareas.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-            <ul>
+          <SortableContext id={cuadrante.id} items={tareas.map((t) => t.id)} strategy={rectSortingStrategy}>
+            <ul className="matriz-fichas">
               {tareas.map((t) => (
                 <TarjetaMatriz key={t.id} tarea={t} abierta={t.id === tareaAbierta} cuadrante={cuadrante.id} />
               ))}
+              <li className="min-w-0">
+                  <button type="button" className="matriz-anadir" aria-haspopup="dialog" aria-label={`Añadir tarea en ${cuadrante.nombre}`} onClick={alAnadir}>
+                    <span><Plus size={16} aria-hidden /></span>Añadir tarea
+                  </button>
+              </li>
             </ul>
           </SortableContext>
-        ) : (
-          <p className="py-6 text-center text-xs text-tenue">Sin tareas</p>
-        )}
       </div>
-      <form onSubmit={crear} className="mt-2 flex items-center gap-1.5">
-        <Plus size={15} className="shrink-0 text-tenue" />
-        <input aria-label={`Añadir tarea en ${cuadrante.nombre}`} autoComplete="off" className={claseCampo} placeholder="Añadir tarea" value={texto} onChange={(e) => setTexto(e.target.value)} />
-      </form>
     </section>
   );
 }
@@ -221,6 +177,9 @@ export function VistaMatriz({ tareaAbierta }: { tareaAbierta: string | null }) {
   const reordenar = useTienda((s) => s.reordenar);
   const listaId: string | null = null;
   const [etiqueta, setEtiqueta] = useState<string | null>(null);
+  const [periodo, setPeriodo] = useState<NonNullable<FiltrosMatriz["periodo"]> | null>(null);
+  const [dificultad, setDificultad] = useState<Prioridad | null>(null);
+  const [creando, setCreando] = useState<Cuadrante | null>(null);
   const [activa, setActiva] = useState<Tarea | null>(null);
   const [division, setDivision] = useState<DivisionMatriz>(leerDivision);
   const actual = useRef(division);
@@ -238,7 +197,7 @@ export function VistaMatriz({ tareaAbierta }: { tareaAbierta: string | null }) {
   } as CSSProperties;
 
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-  const reparto = useMemo(() => repartirEnCuadrantes(tareas, listas, { listaId, etiqueta }), [tareas, listas, listaId, etiqueta]);
+  const reparto = useMemo(() => repartirEnCuadrantes(tareas, listas, { listaId, etiqueta, periodo, dificultad }), [tareas, listas, listaId, etiqueta, periodo, dificultad]);
 
   // Soltar sobre otra tarea del mismo cuadrante la sube o la baja; en otro cuadrante, le cambia la importancia
   // y la deja justo antes de la tarea sobre la que cayó.
@@ -263,12 +222,12 @@ export function VistaMatriz({ tareaAbierta }: { tareaAbierta: string | null }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="matriz-vista flex min-h-0 flex-1 flex-col" data-widget-matriz={EN_WIDGET || undefined}>
       {/* En el widget: compacto y con la esquina derecha libre para el botón del widget. */}
-      <header className={EN_WIDGET ? "flex items-center gap-2 pt-1 pr-12 pb-1.5 pl-3" : "flex flex-wrap items-center gap-2 px-5 pt-5 pb-3"}>
-        <h1 className={EN_WIDGET ? "truncate text-base font-semibold" : "text-xl font-semibold"}>Matriz de Eisenhower</h1>
-        <div className={EN_WIDGET ? "ml-auto flex shrink-0" : "flex flex-wrap gap-2 sm:ml-auto"}>
-          <SelectorEtiqueta etiquetas={etiquetas} valor={etiqueta} alElegir={setEtiqueta} />
+      <header className={EN_WIDGET ? "matriz-widget-cabecera" : "flex flex-wrap items-center gap-2 px-5 pt-5 pb-3"}>
+        <h1 className={EN_WIDGET ? "sr-only" : "text-xl font-semibold"}>Matriz de Eisenhower</h1>
+        <div className={EN_WIDGET ? "matriz-widget-filtros" : "flex flex-wrap gap-2 sm:ml-auto"}>
+          <FiltrosTareas etiquetas={etiquetas} periodo={periodo} setPeriodo={setPeriodo} dificultad={dificultad} setDificultad={setDificultad} etiqueta={etiqueta} setEtiqueta={setEtiqueta} />
         </div>
       </header>
       <DndContext
@@ -282,28 +241,34 @@ export function VistaMatriz({ tareaAbierta }: { tareaAbierta: string | null }) {
           announcements: { onDragStart: () => "Tarea tomada.", onDragOver: () => "", onDragEnd: () => "Tarea soltada.", onDragCancel: () => "Movimiento cancelado." },
         }}
       >
+        <div className={EN_WIDGET ? "min-h-0 flex flex-1" : "matriz-marco matriz-contenido min-h-0 flex-1 px-5 pb-5 lg:pb-1"} style={tamanos}>
+          {!EN_WIDGET && <>
+            <div className="matriz-eje-horizontal"><span>Importante</span><span>No importante</span></div>
+            <div className="matriz-eje-vertical"><span>Urgente</span><span>No urgente</span></div>
+          </>}
         <div
-          style={tamanos}
           className={
             EN_WIDGET
-              ? "grid min-h-0 flex-1 grid-cols-[minmax(0,var(--mc1))_8px_minmax(0,var(--mc2))] grid-rows-[minmax(0,var(--mf1))_8px_minmax(0,var(--mf2))] overflow-hidden px-2 pb-2"
-              : "grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto px-5 pb-5 lg:pb-1 lg:grid-cols-[minmax(0,var(--mc1))_12px_minmax(0,var(--mc2))] lg:grid-rows-[minmax(0,var(--mf1))_12px_minmax(0,var(--mf2))] lg:gap-0"
+              ? "matriz-tablero grid min-h-0 flex-1 grid-cols-[minmax(0,var(--mc1))_8px_minmax(0,var(--mc2))] grid-rows-[minmax(0,var(--mf1))_8px_minmax(0,var(--mf2))] overflow-hidden px-2 pb-2"
+              : "matriz-tablero grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,var(--mc1))_12px_minmax(0,var(--mc2))] lg:grid-rows-[minmax(0,var(--mf1))_12px_minmax(0,var(--mf2))] lg:gap-0"
           }
         >
           {CUADRANTES.map((c, i) => (
-            <ZonaCuadrante key={c.id} clase={LUGAR[i]} numero={i + 1} cuadrante={c} tareas={reparto[c.id]} tareaAbierta={tareaAbierta} listaId={listaId} etiqueta={etiqueta} />
+            <ZonaCuadrante key={c.id} clase={LUGAR[i]} numero={i + 1} cuadrante={c} tareas={reparto[c.id]} tareaAbierta={tareaAbierta} alAnadir={() => setCreando(c)} />
           ))}
           <BordeMatriz eje="columna" valor={division.columna} alCambiar={cambiar("columna")} alSoltar={soltar} />
           <BordeMatriz eje="fila" valor={division.fila} alCambiar={cambiar("fila")} alSoltar={soltar} />
         </div>
+        </div>
         <DragOverlay dropAnimation={null}>
           {activa && (
-            <ul>
-              <FilaTarea tarea={activa} abierta={false} alAbrir={() => undefined} clase="w-72 border border-acento bg-panel shadow-lg" />
-            </ul>
+            <div className="w-40" data-cuadrante={CUADRANTES.find((c) => c.prioridad === activa.prioridad)?.id}>
+              <FichaMatriz tarea={activa} />
+            </div>
           )}
         </DragOverlay>
       </DndContext>
+      {creando && <DialogoNuevo tipo="tarea" dia={new Date()} prioridadInicial={creando.prioridad} dificultadInicial={dificultad ?? "ninguna"} indoleInicial={etiqueta} alCerrar={() => setCreando(null)} />}
       {!EN_WIDGET && <EnlaceAjustesWidget id="matriz" clase="hidden lg:block px-5 pt-1 pb-2" />}
     </div>
   );

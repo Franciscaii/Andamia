@@ -105,6 +105,14 @@ export function DialogoCarpeta({ carpeta, alCerrar }: { carpeta: Carpeta | null;
 
 /** Crear o editar una etiqueta del ámbito de la tarea: nombre y color. */
 export function DialogoEtiqueta({ etiqueta, alCerrar, alEliminar }: { etiqueta: Etiqueta | null; alCerrar: () => void; /** Al editar: muestra "Eliminar" (pide confirmar afuera). */ alEliminar?: () => void }) {
+  return (
+    <Modal titulo={etiqueta ? "Editar etiqueta" : "Nueva etiqueta"} alCerrar={alCerrar}>
+      <FormularioEtiqueta etiqueta={etiqueta} alCerrar={alCerrar} alEliminar={alEliminar} />
+    </Modal>
+  );
+}
+
+export function FormularioEtiqueta({ etiqueta, alCerrar, alEliminar }: { etiqueta: Etiqueta | null; alCerrar: () => void; alEliminar?: () => void }) {
   const guardarEtiqueta = useTienda((s) => s.guardarEtiqueta);
   const [nombre, setNombre] = useState(etiqueta?.nombreVisible ?? "");
   const [color, setColor] = useState(etiqueta?.color ?? COLORES_ETIQUETA[0]);
@@ -122,66 +130,64 @@ export function DialogoEtiqueta({ etiqueta, alCerrar, alEliminar }: { etiqueta: 
   };
 
   return (
-    <Modal titulo={etiqueta ? "Editar etiqueta" : "Nueva etiqueta"} alCerrar={alCerrar}>
-      <form onSubmit={enviar} className="space-y-4">
-        <label className="block text-sm">
-          <span className="mb-1 block text-tenue">Nombre</span>
-          <input
-            autoFocus
-            maxLength={64}
-            className={claseCampo}
-            value={nombre}
-            onChange={(e) => {
-              setNombre(e.target.value);
-              setError(null);
-            }}
-          />
-        </label>
-        <div className="text-sm">
-          <span className="mb-1 block text-tenue">Color</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {COLORES_ETIQUETA.map((c) => (
-              <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} style={{ background: c }} className={`flex h-7 w-7 items-center justify-center rounded-full ${color === c ? "ring-2 ring-acento ring-offset-1 ring-offset-panel" : ""}`}>
-                {color === c && <Check size={14} className="text-white" />}
-              </button>
-            ))}
-            {personalizado && (
-              <span title="Color elegido" style={{ background: color }} className="flex h-7 w-7 items-center justify-center rounded-full ring-2 ring-acento ring-offset-1 ring-offset-panel">
-                <Check size={14} className="text-white" />
-              </span>
-            )}
-            <button
-              type="button"
-              aria-label="Otro color"
-              aria-expanded={otroAbierto}
-              aria-pressed={personalizado}
-              title="Otro color"
-              onClick={() => setOtroAbierto((a) => !a)}
-              className="h-7 w-7 rounded-full border border-borde"
-              style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}
-            />
-          </div>
-          {otroAbierto && <PanelColor valor={color} alCambiar={setColor} />}
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-peligro">
-            {error}
-          </p>
-        )}
-        <div className="flex items-center justify-end gap-2">
-          {etiqueta && alEliminar && (
-            <button type="button" className="mr-auto rounded-md bg-peligro px-3 py-1.5 text-sm font-medium text-white hover:opacity-90" onClick={alEliminar}>
-              Eliminar
+    <form onSubmit={enviar} className="space-y-4">
+      <label className="block text-sm">
+        <span className="mb-1 block text-tenue">Nombre</span>
+        <input
+          autoFocus
+          maxLength={64}
+          className={claseCampo}
+          value={nombre}
+          onChange={(e) => {
+            setNombre(e.target.value);
+            setError(null);
+          }}
+        />
+      </label>
+      <div className="text-sm">
+        <span className="mb-1 block text-tenue">Color</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {COLORES_ETIQUETA.map((c) => (
+            <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} style={{ background: c }} className={`flex h-7 w-7 items-center justify-center rounded-full ${color === c ? "ring-2 ring-acento ring-offset-1 ring-offset-panel" : ""}`}>
+              {color === c && <Check size={14} className="text-white" />}
             </button>
+          ))}
+          {personalizado && (
+            <span title="Color elegido" style={{ background: color }} className="flex h-7 w-7 items-center justify-center rounded-full ring-2 ring-acento ring-offset-1 ring-offset-panel">
+              <Check size={14} className="text-white" />
+            </span>
           )}
-          <button type="button" className={claseBoton} onClick={alCerrar}>
-            Cancelar
-          </button>
-          <button type="submit" className={claseBotonPrincipal} disabled={!nombre.trim()}>
-            {etiqueta ? "Guardar" : "Crear etiqueta"}
-          </button>
+          <button
+            type="button"
+            aria-label="Otro color"
+            aria-expanded={otroAbierto}
+            aria-pressed={personalizado}
+            title="Otro color"
+            onClick={() => setOtroAbierto((a) => !a)}
+            className="h-7 w-7 rounded-full border border-borde"
+            style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}
+          />
         </div>
-      </form>
-    </Modal>
+        {otroAbierto && <PanelColor valor={color} alCambiar={setColor} />}
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-peligro">
+          {error}
+        </p>
+      )}
+      <div className="flex items-center justify-end gap-2">
+        {etiqueta && alEliminar && (
+          <button type="button" className="mr-auto rounded-md bg-peligro px-3 py-1.5 text-sm font-medium text-white hover:opacity-90" onClick={alEliminar}>
+            Eliminar
+          </button>
+        )}
+        <button type="button" className={claseBoton} onClick={alCerrar}>
+          Cancelar
+        </button>
+        <button type="submit" className={claseBotonPrincipal} disabled={!nombre.trim()}>
+          {etiqueta ? "Guardar" : "Crear etiqueta"}
+        </button>
+      </div>
+    </form>
   );
 }

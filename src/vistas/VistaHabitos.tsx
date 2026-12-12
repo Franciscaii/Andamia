@@ -1,17 +1,18 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { es } from "../logica/idioma";
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Flame, Minus, Plus, Trash2, X } from "lucide-react";
-import { IconoHabito, ICONOS_HABITO } from "../componentes/IconoHabito";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Trash2, X } from "lucide-react";
+import { IconoHabito, ICONOS_HABITO, estiloIconoHabito } from "../componentes/IconoHabito";
 import { claseBotonEliminar, clasePanelDetalle, FondoDetalle } from "../componentes/DetalleTarea";
 import { PanelColor } from "../componentes/PanelColor";
 import { recordatoriosActivos } from "../config";
 import { claseBoton, claseBotonPrincipal, claseCampo, Confirmar, Modal } from "../componentes/Modal";
 import { useTienda } from "../datos/tienda";
 import { claveDia, diasDeMes } from "../logica/calendario";
-import { calcularRachas, describirFrecuencia, esEditable, estadoPorValor, indexarRegistros, tasaCumplimiento } from "../logica/habitos";
+import { describirFrecuencia, esEditable, estadoPorValor, indexarRegistros, tasaCumplimiento } from "../logica/habitos";
 import { INICIALES_DIA, NOMBRES_DIA } from "../logica/repeticion";
 import { irA, type Seccion } from "../logica/ruta";
+import { textoSobre } from "../logica/temas";
 import { COLORES_LISTA, type EstadoHabito, type FrecuenciaHabito, type Habito, type RegistroHabito } from "../modelos/tipos";
 
 const NOMBRES_ESTADO: Record<EstadoHabito | "vacio", string> = { hecho: "hecho", parcial: "parcial", "no-hecho": "no hecho", vacio: "sin marcar" };
@@ -85,7 +86,7 @@ function useBorradorHabito(habito: Habito | null, inicioSugerido: string | undef
   const interruptorConfeti = (clase: string) => (
     <div className={`text-sm ${clase}`}>
       <span id="etiqueta-confeti" className="mb-1 block text-tenue">Confeti al completarlo</span>
-      <button type="button" role="switch" aria-checked={confeti} aria-labelledby="etiqueta-confeti" onClick={() => setConfeti(!confeti)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${confeti ? "bg-acento" : "bg-gray-300"}`}>
+      <button type="button" role="switch" aria-checked={confeti} aria-labelledby="etiqueta-confeti" onClick={() => setConfeti(!confeti)} className={`habitos-control-activo relative h-6 w-11 shrink-0 rounded-full transition-colors ${confeti ? "bg-acento" : "bg-gray-300"}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${confeti ? "left-[22px]" : "left-0.5"}`} />
       </button>
     </div>
@@ -113,8 +114,9 @@ function useBorradorHabito(habito: Habito | null, inicioSugerido: string | undef
           <span className="mb-1 block text-tenue">Icono</span>
           <div role="group" aria-label="Icono" className="flex flex-wrap gap-1">
             {Object.entries(ICONOS_HABITO).map(([clave, Icono]) => (
-              <button key={clave} type="button" aria-label={`Icono ${clave}`} aria-pressed={icono === clave} className={`flex h-8 w-8 items-center justify-center rounded-md border ${icono === clave ? "border-acento bg-acento-suave" : "border-borde hover:bg-suave"}`} onClick={() => setIcono(clave)}>
-                <Icono size={16} />
+              <button key={clave} type="button" aria-label={`Icono ${clave}`} aria-pressed={icono === clave} className={`flex h-8 w-8 items-center justify-center rounded-md border ${icono === clave ? "border-acento bg-acento-suave" : "border-borde hover:bg-suave"}`}
+                style={enTarjeta && icono === clave ? estiloIconoHabito(color) : undefined} onClick={() => setIcono(clave)}>
+                <Icono size={16} fill={enTarjeta && icono === clave ? "currentColor" : "none"} />
               </button>
             ))}
           </div>
@@ -132,7 +134,7 @@ function useBorradorHabito(habito: Habito | null, inicioSugerido: string | undef
                 key={t.tipo}
                 type="button"
                 aria-pressed={frecuencia.tipo === t.tipo}
-                className={`rounded-full border px-3 py-1 text-xs ${frecuencia.tipo === t.tipo ? "border-acento bg-acento text-sobre-acento" : "border-borde hover:bg-suave"}`}
+                className={`habitos-control-activo rounded-full border px-3 py-1 text-xs ${frecuencia.tipo === t.tipo ? "border-acento bg-acento text-sobre-acento" : "border-borde hover:bg-suave"}`}
                 onClick={() => {
                   if (t.tipo === frecuencia.tipo) return;
                   setFrecuencia(t.tipo === "diaria" ? { tipo: "diaria" } : t.tipo === "dias" ? { tipo: "dias", dias: [0, 1, 2, 3, 4] } : { tipo: "semanal", veces: 3 });
@@ -147,7 +149,7 @@ function useBorradorHabito(habito: Habito | null, inicioSugerido: string | undef
               {INICIALES_DIA.map((inicial, d) => {
                 const activo = frecuencia.dias.includes(d);
                 return (
-                  <button key={d} type="button" aria-label={NOMBRES_DIA[d]} aria-pressed={activo} className={`h-8 w-8 rounded-full border text-xs ${activo ? "border-acento bg-acento text-sobre-acento" : "border-borde hover:bg-suave"}`} onClick={() => setFrecuencia({ tipo: "dias", dias: activo ? frecuencia.dias.filter((x) => x !== d) : [...frecuencia.dias, d] })}>
+                  <button key={d} type="button" aria-label={NOMBRES_DIA[d]} aria-pressed={activo} className={`habitos-control-activo h-8 w-8 rounded-full border text-xs ${activo ? "border-acento bg-acento text-sobre-acento" : "border-borde hover:bg-suave"}`} onClick={() => setFrecuencia({ tipo: "dias", dias: activo ? frecuencia.dias.filter((x) => x !== d) : [...frecuencia.dias, d] })}>
                     {inicial}
                   </button>
                 );
@@ -209,7 +211,7 @@ function useBorradorHabito(habito: Habito | null, inicioSugerido: string | undef
     setHora(habito?.recordatorioHora ?? "");
     setConfeti(habito?.confeti !== false);
   };
-  return { nombre, setNombre, valido, enviar, campos, reiniciar };
+  return { nombre, setNombre, icono, color, valido, enviar, campos, reiniciar };
 }
 
 export function DialogoHabito({ habito, alCerrar, alEliminar, inicioSugerido }: { habito: Habito | null; alCerrar: () => void; /** Fecha de inicio propuesta para un hábito nuevo (yyyy-MM-dd). */ inicioSugerido?: string; /** Con esto se muestra como panel de detalle (al costado), con Eliminar y Guardar. */ alEliminar?: () => void }) {
@@ -336,19 +338,19 @@ function DialogoCantidad({ habito, dia, registro, alCerrar }: { habito: Habito; 
 }
 
 function CeldaEstado({ estado, color, inhabilitado, etiqueta, alPulsar, tamano = "h-8 w-8", contorno = false, children }: { estado: EstadoHabito | null; color: string; inhabilitado: boolean; etiqueta: string; alPulsar: () => void; tamano?: string; /** El círculo vacío se ve siempre (también en días que aún no llegan). */ contorno?: boolean; children?: React.ReactNode }) {
-  const fondo = estado === "hecho" ? color : estado === "parcial" ? `color-mix(in srgb, ${color} 30%, transparent)` : undefined;
+  const fondo = estado === "hecho" ? (contorno ? `var(--habitos-fondo-hecho, ${color})` : color) : estado === "parcial" ? `color-mix(in srgb, ${color} 30%, transparent)` : undefined;
   return (
     <button
       type="button"
       aria-label={etiqueta}
       disabled={inhabilitado}
       data-estado={estado ?? "vacio"}
-      style={{ background: fondo, borderColor: estado === "hecho" || estado === "parcial" ? color : undefined }}
+      style={{ background: fondo, borderColor: estado === "hecho" ? (contorno ? "white" : fondo) : estado === "parcial" ? color : undefined, color: contorno && estado === "hecho" ? "var(--habitos-texto-hecho, white)" : undefined }}
       className={`relative flex ${tamano} shrink-0 items-center justify-center rounded-full border text-xs ${contorno ? `border-[color-mix(in_srgb,var(--tenue)_60%,transparent)] ${inhabilitado ? "cursor-default opacity-45" : "hover:border-acento"}` : inhabilitado ? "cursor-default border-transparent opacity-30" : "border-borde hover:border-acento"}`}
       onClick={alPulsar}
     >
       {children}
-      {!children && estado === "hecho" && <Check size={14} strokeWidth={3} className="text-white" />}
+      {!children && estado === "hecho" && <Check size={14} strokeWidth={3} className={contorno ? undefined : "text-white"} />}
       {!children && estado === "parcial" && <Minus size={14} strokeWidth={3} style={{ color }} />}
       {!children && estado === "no-hecho" && <X size={14} className="text-tenue" />}
     </button>
@@ -362,19 +364,15 @@ const TIPOS_FRECUENCIA: { tipo: FrecuenciaHabito["tipo"]; nombre: string }[] = [
 ];
 
 /** Lo que se cambia al desplegar un hábito: ícono, color y frecuencia. Cada cambio se guarda al momento. */
-/** Tarjeta de un hábito en la vista Hábitos: cerrada es una fila y abierta es el formulario completo (nombre incluido) con Eliminar, Historial, Cancelar y Guardar. */
-function TarjetaHabito({ h, abierto, alternar, rachas, unidad, indice, semana, hoy, marcar, historialAbierto, alternarHistorial, alEliminar, historial }: {
+/** Tarjeta de un hábito: al abrirla muestra el formulario y el historial. */
+function TarjetaHabito({ h, abierto, alternar, indice, semana, hoy, marcar, alEliminar, historial }: {
   h: Habito;
   abierto: boolean;
   alternar: () => void;
-  rachas: { actual: number };
-  unidad: string;
   indice: Map<string, RegistroHabito>;
   semana: Date[];
   hoy: Date;
   marcar: (h: Habito, dia: Date) => void;
-  historialAbierto: boolean;
-  alternarHistorial: () => void;
   alEliminar: () => void;
   historial: React.ReactNode;
 }) {
@@ -405,8 +403,6 @@ function TarjetaHabito({ h, abierto, alternar, rachas, unidad, indice, semana, h
   );
   const cerrar = () => {
     b.reiniciar();
-    // Al cerrar la tarjeta también se esconde su historial.
-    if (historialAbierto) alternarHistorial();
     alternar();
   };
   const b = useBorradorHabito(h, undefined, alternar, false, false, ultimosDias);
@@ -416,16 +412,19 @@ function TarjetaHabito({ h, abierto, alternar, rachas, unidad, indice, semana, h
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto]);
   return (
-    <li data-testid="habito" className={`rounded-xl border bg-panel ${abierto ? "border-acento" : "border-borde"}`}>
+    <li data-testid="habito" className={`rounded-xl border border-acento bg-[var(--panel-solido)] ${abierto ? "" : "lg:flex lg:flex-col lg:justify-center"}`}>
       <div className="flex items-center gap-2 p-2 lg:p-3">
-        <IconoHabito nombre={h.icono} color={h.color} />
         {abierto ? (
-          <span className="min-w-0 flex-1">
-            <input maxLength={64} aria-label={`Nombre de ${h.nombre}`} className={`${claseCampo} !py-1 text-sm font-medium`} placeholder="Nombre del hábito" value={b.nombre} onChange={(e) => b.setNombre(e.target.value)} />
+          <span className="flex min-w-0 flex-1 items-stretch lg:flex-none lg:basis-[52%]">
+            <span className="flex items-center rounded-l-lg p-1.5" style={{ backgroundColor: b.color }}>
+              <IconoHabito nombre={b.icono} color={b.color} tintado />
+            </span>
+            <input maxLength={64} aria-label={`Nombre de ${h.nombre}`} className={`${claseCampo} min-w-0 rounded-l-none !py-1 text-sm font-medium`} placeholder="Nombre del hábito" value={b.nombre} onChange={(e) => b.setNombre(e.target.value)} />
             <span aria-hidden="true" className="sr-only">{h.nombre}</span>
           </span>
         ) : (
           <button type="button" className={`flex min-w-0 flex-1 items-center gap-2 text-left ${h.archivado ? "opacity-50" : ""}`} onClick={alternar}>
+            <IconoHabito nombre={h.icono} color={h.color} tintado />
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">{h.nombre}</span>
               <span className="block truncate text-xs text-tenue">
@@ -435,18 +434,14 @@ function TarjetaHabito({ h, abierto, alternar, rachas, unidad, indice, semana, h
             </span>
           </button>
         )}
-        <span data-testid="racha-fila" title="Racha actual" className="hidden shrink-0 items-center gap-1 text-sm font-medium tabular-nums sm:flex">
-          <Flame size={15} className={rachas.actual ? "text-prio-media" : "text-tenue"} />
-          {rachas.actual} {unidad}
-        </span>
-        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-tenue">
+        <label className="ml-auto flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-tenue">
           <span>Activo</span>
           <button
             type="button"
             role="switch"
             aria-checked={!h.archivado}
             aria-label={`Activo: ${h.nombre}`}
-            className={`relative h-5 w-9 rounded-full transition-colors ${h.archivado ? "bg-suave" : "bg-acento"}`}
+            className={`habitos-control-activo relative h-5 w-9 rounded-full transition-colors ${h.archivado ? "bg-suave" : "bg-acento"}`}
             onClick={() => void actualizarHabito(h.id, { archivado: !h.archivado })}
           >
             <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${h.archivado ? "left-0.5" : "left-[18px]"}`} />
@@ -458,24 +453,23 @@ function TarjetaHabito({ h, abierto, alternar, rachas, unidad, indice, semana, h
       </div>
       {abierto && (
         <form onSubmit={b.enviar} className="space-y-3 border-t border-borde p-3">
-          {b.campos}
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,52fr)_minmax(0,45fr)]">
+            <div className="min-w-0 space-y-3">{b.campos}</div>
+            {historial}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
             <button type="button" className={`${claseBotonEliminar} w-full justify-center !px-2`} onClick={alEliminar}>
               <Trash2 size={14} className="hidden sm:block" /> Eliminar
             </button>
-            <button type="button" aria-pressed={historialAbierto} className={`${claseBoton} flex w-full items-center justify-center gap-1.5 !px-2`} onClick={alternarHistorial}>
-              <CalendarDays size={14} className="hidden sm:block" /> Historial
-            </button>
-            <button type="button" className={`${claseBoton} w-full !px-2`} onClick={cerrar}>
+            <button type="button" className={`habitos-cancelar ${claseBoton} w-full !px-2`} onClick={cerrar}>
               Cancelar
             </button>
-            <button type="submit" className={`${claseBotonPrincipal} w-full !px-2`} disabled={!b.valido}>
+            <button type="submit" className={`habitos-guardar ${claseBotonPrincipal} w-full !px-2`} disabled={!b.valido}>
               Guardar
             </button>
           </div>
         </form>
       )}
-      {historial}
     </li>
   );
 }
@@ -488,29 +482,38 @@ export function VistaHabitos() {
   const [dialogo, setDialogo] = useState<{ habito: Habito | null } | null>(null);
   const [cantidad, setCantidad] = useState<{ habito: Habito; dia: Date } | null>(null);
   const [borrando, setBorrando] = useState<Habito | null>(null);
-  const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
   const [mes, setMes] = useState(() => new Date());
   // Tabla del computador: una semana (lunes a domingo) o un mes completo, con flechas para moverse.
   const [alcanceTabla, setAlcanceTabla] = useState<"semana" | "mes">("semana");
-  const [baseTabla, setBaseTabla] = useState(() => startOfDay(new Date()));
-
-  const hoy = startOfDay(new Date());
+  const [hoy, setHoy] = useState(() => startOfDay(new Date()));
+  const [fechaTabla, setFechaTabla] = useState<Date | null>(null);
+  useEffect(() => {
+    const actualizarHoy = () => {
+      const fecha = startOfDay(new Date());
+      setHoy((actual) => isSameDay(actual, fecha) ? actual : fecha);
+    };
+    const reloj = window.setTimeout(actualizarHoy, Math.max(0, addDays(hoy, 1).getTime() - Date.now()));
+    window.addEventListener("focus", actualizarHoy);
+    return () => {
+      window.clearTimeout(reloj);
+      window.removeEventListener("focus", actualizarHoy);
+    };
+  }, [hoy]);
+  const baseTabla = fechaTabla ?? hoy;
   const diasTabla = alcanceTabla === "semana" ? Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(baseTabla, { weekStartsOn: 1 }), i)) : eachDayOfInterval({ start: startOfMonth(baseTabla), end: endOfMonth(baseTabla) });
-  const moverTabla = (pasos: number) => setBaseTabla(alcanceTabla === "semana" ? addDays(baseTabla, 7 * pasos) : addMonths(baseTabla, pasos));
+  const moverTabla = (pasos: number) => {
+    const destino = alcanceTabla === "semana" ? addDays(baseTabla, 7 * pasos) : addMonths(baseTabla, pasos);
+    const periodoActual = alcanceTabla === "semana"
+      ? isSameDay(startOfWeek(destino, { weekStartsOn: 1 }), startOfWeek(hoy, { weekStartsOn: 1 }))
+      : isSameMonth(destino, hoy);
+    setFechaTabla(periodoActual ? null : destino);
+  };
   const tituloTabla = format(alcanceTabla === "semana" ? diasTabla[0] : baseTabla, "MMM yyyy", { locale: es }).replace(".", "");
   const semana = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(hoy, i - 6)), [hoy.getTime()]);
   // Todos en una sola lista: primero los activos y al final los que están apagados.
   const visibles = [...habitos].sort((a, b) => Number(a.archivado) - Number(b.archivado) || a.orden - b.orden);
-  const seleccionado = habitos.find((h) => h.id === seleccionId) ?? null;
-  // En el computador el historial va al costado; en el celular, justo bajo la tarjeta de su hábito.
-  const [enEscritorio, setEnEscritorio] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
-  useEffect(() => {
-    const m = window.matchMedia("(min-width: 1024px)");
-    const cambio = () => setEnEscritorio(m.matches);
-    m.addEventListener("change", cambio);
-    return () => m.removeEventListener("change", cambio);
-  }, []);
+  const seleccionado = habitos.find((h) => h.id === abiertoId) ?? null;
   const activos = visibles.filter((h) => !h.archivado);
 
   const marcar = (h: Habito, dia: Date) => {
@@ -526,40 +529,28 @@ export function VistaHabitos() {
 
   const detalle = seleccionado && (() => {
     const indice = indexarRegistros(registros, seleccionado.id);
-    const rachas = calcularRachas(seleccionado, indice, hoy);
     const tasa = tasaCumplimiento(seleccionado, indice, hoy);
     const hechos = [...indice.values()].filter((r) => r.estado === "hecho").length;
     return (
-      <section aria-label={`Historial de ${seleccionado.nombre}`} className="space-y-3 rounded-xl border border-borde bg-panel p-4">
-        <header className="flex items-start gap-2">
-          <IconoHabito nombre={seleccionado.icono} color={seleccionado.color} />
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate font-semibold">{seleccionado.nombre}</h2>
-            <p className="text-xs text-tenue">{describirFrecuencia(seleccionado.frecuencia)}</p>
-          </div>
-          <button type="button" aria-label="Cerrar historial" className="rounded p-1 text-tenue hover:bg-suave" onClick={() => setSeleccionId(null)}>
-            <X size={16} />
-          </button>
-        </header>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+      <section aria-label={`Historial de ${seleccionado.nombre}`} className="min-w-0 space-y-3 rounded-xl border border-borde bg-[var(--panel-solido)] p-3 sm:p-4">
+        <h2 className="text-center text-base font-semibold">Historial</h2>
+        <div className="grid grid-cols-2 gap-2">
           {[
-            { t: "Racha actual", v: `${rachas.actual} ${rachas.unidad}`, id: "racha-actual" },
-            { t: "Racha máxima", v: `${rachas.maxima} ${rachas.unidad}`, id: "racha-maxima" },
             { t: "Cumplimiento", v: tasa === null ? "—" : `${tasa} %`, id: "cumplimiento" },
             { t: "Veces hecho", v: String(hechos), id: "veces" },
           ].map((m) => (
-            <div key={m.id} className="rounded-lg bg-suave/60 p-2">
+            <div key={m.id} className="rounded-lg border border-borde bg-suave/60 p-2 text-center sm:p-3">
               <p className="text-xs text-tenue">{m.t}</p>
-              <p data-testid={m.id} className="font-semibold tabular-nums">{m.v}</p>
+              <p data-testid={m.id} className="text-lg font-semibold tabular-nums">{m.v}</p>
             </div>
           ))}
         </div>
-        <div>
+        <div className="rounded-lg border border-borde p-2 sm:p-3">
           <div className="mb-1 flex items-center justify-between">
             <button type="button" aria-label="Mes anterior" className="rounded p-1 hover:bg-suave" onClick={() => setMes(addMonths(mes, -1))}>
               <ChevronLeft size={15} />
             </button>
-            <span data-testid="mes-habito" className="text-sm font-medium first-letter:uppercase">{format(mes, "MMMM yyyy", { locale: es })}</span>
+            <span data-testid="mes-habito" className="text-sm font-semibold first-letter:uppercase">{format(mes, "MMMM yyyy", { locale: es })}</span>
             <button type="button" aria-label="Mes siguiente" className="rounded p-1 hover:bg-suave" onClick={() => setMes(addMonths(mes, 1))}>
               <ChevronRight size={15} />
             </button>
@@ -591,8 +582,8 @@ export function VistaHabitos() {
   })();
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-6xl p-5">
+    <div className="habitos-vista min-h-0 flex-1 overflow-y-auto">
+      <div className="habitos-contenido mx-auto max-w-6xl p-5">
         {/* Celular: título y +. En el computador van dentro del recuadro de la tabla. */}
         <header className={`mb-4 flex items-center gap-2 ${activos.length > 0 ? "lg:hidden" : ""}`}>
           <h1 className="text-xl font-semibold">Hábitos</h1>
@@ -603,54 +594,45 @@ export function VistaHabitos() {
 
         {/* Solo en el computador: los hábitos activos contra los días, para marcarlos de un vistazo. */}
         {activos.length > 0 && (
-          <section aria-label="Hábitos por día" data-testid="tabla-habitos" className="mb-6 hidden rounded-xl border border-borde bg-[color-mix(in_srgb,var(--panel)_55%,transparent)] p-3 lg:block">
-            {/* En el computador, en la misma fila y dentro del recuadro: título, < mes >, Semana | Mes y el +. */}
-            <div className="relative mb-3">
-              {/* Mismas columnas que la tabla: "Hábitos" centrado sobre los nombres y el mes centrado sobre el primer día. */}
-              <div
-                className="grid items-center gap-x-1"
-                style={{ gridTemplateColumns: alcanceTabla === "semana" ? "minmax(6.5rem, 9rem) repeat(7, minmax(3.5rem, 1fr))" : `minmax(6rem, 8rem) repeat(${diasTabla.length}, minmax(1.5rem, 1fr))` }}
-              >
-                <h1 className="text-center text-xl font-semibold">Hábitos</h1>
-                {/* Tarjeta con < mes >: empieza donde empieza la primera columna de días. */}
-                <div className="relative h-8">
-                  <div data-testid="nav-tabla-habitos" className="absolute left-0 top-1/2 flex -translate-y-1/2 items-center whitespace-nowrap rounded-lg border border-borde bg-panel p-0.5">
-                    <button type="button" aria-label={alcanceTabla === "semana" ? "Semana anterior" : "Mes anterior de la tabla"} className="rounded-md border border-borde bg-panel p-1 text-texto hover:bg-suave" onClick={() => moverTabla(-1)}>
-                      <ChevronLeft size={18} />
+          <section aria-label="Hábitos por día" data-testid="tabla-habitos" className="mb-3 hidden rounded-xl border border-borde bg-[color-mix(in_srgb,var(--panel)_55%,transparent)] p-3 lg:flex lg:flex-col" style={{ flexGrow: activos.length }}>
+            <div className="habitos-columnas-semana mb-3 grid items-center gap-x-1">
+              <h1 className="text-center text-xl font-semibold">Hábitos</h1>
+              <div data-testid="nav-tabla-habitos" className="col-span-2 flex h-[var(--alto-selector-agenda)] items-center whitespace-nowrap rounded-lg border border-borde bg-panel p-0.5">
+                <button type="button" aria-label={alcanceTabla === "semana" ? "Semana anterior" : "Mes anterior de la tabla"} className="rounded-md border border-borde bg-panel p-1 text-texto hover:bg-suave" onClick={() => moverTabla(-1)}>
+                  <ChevronLeft size={18} />
+                </button>
+                <span data-testid="titulo-tabla-habitos" title={format(baseTabla, "MMMM yyyy", { locale: es })} className="min-w-0 flex-1 truncate px-2 text-center text-lg font-semibold first-letter:uppercase">
+                  {tituloTabla}
+                </span>
+                <button type="button" aria-label={alcanceTabla === "semana" ? "Semana siguiente" : "Mes siguiente de la tabla"} className="rounded-md border border-borde bg-panel p-1 text-texto hover:bg-suave" onClick={() => moverTabla(1)}>
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+              <div className="col-[7/9] flex items-center gap-2">
+                <div role="group" aria-label="Ver por" className="agenda-alcance flex min-w-0 flex-1 gap-0.5 bg-suave">
+                  {(["semana", "mes"] as const).map((a) => (
+                    <button key={a} type="button" aria-pressed={alcanceTabla === a} className={alcanceTabla === a ? "font-semibold shadow-sm" : "text-tenue hover:text-texto"} onClick={() => setAlcanceTabla(a)}>
+                      {a === "semana" ? "Semana" : "Mes"}
                     </button>
-                    <span data-testid="titulo-tabla-habitos" title={format(baseTabla, "MMMM yyyy", { locale: es })} className="min-w-12 px-3 text-center text-lg font-semibold first-letter:uppercase">
-                      {tituloTabla}
-                    </span>
-                    <button type="button" aria-label={alcanceTabla === "semana" ? "Semana siguiente" : "Mes siguiente de la tabla"} className="rounded-md border border-borde bg-panel p-1 text-texto hover:bg-suave" onClick={() => moverTabla(1)}>
-                      <ChevronRight size={18} />
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              </div>
-              <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-2"><div role="group" aria-label="Ver por" className="flex gap-1">
-                {(["semana", "mes"] as const).map((a) => (
-                  <button key={a} type="button" aria-pressed={alcanceTabla === a} className={`rounded-md border px-3 py-1.5 text-xs first-letter:uppercase ${alcanceTabla === a ? "border-acento bg-panel font-medium shadow-sm" : "border-borde bg-panel text-tenue hover:text-texto"}`} onClick={() => setAlcanceTabla(a)}>
-                    {a === "semana" ? "Semana" : "Mes"}
-                  </button>
-                ))}
-              </div>
-              <button type="button" aria-label="Nuevo hábito" title="Nuevo hábito" className="flex h-8 w-8 items-center justify-center rounded-md border border-borde bg-panel text-texto hover:bg-suave" onClick={() => setDialogo({ habito: null })}>
-                <Plus size={18} />
-              </button>
+                <button type="button" aria-label="Nuevo hábito" title="Nuevo hábito" className="habitos-nuevo-pc flex shrink-0 items-center justify-center rounded-full text-white hover:opacity-90" onClick={() => setDialogo({ habito: null })}>
+                  <Plus size={18} />
+                </button>
               </div>
             </div>
-            <div className="overflow-x-auto pb-1">
+            <div className="flex flex-1 flex-col overflow-x-auto pb-1">
               <div
-                className={`grid items-stretch gap-y-1.5 ${alcanceTabla === "semana" ? "gap-x-1" : "gap-x-0.5"}`}
-                style={{ gridTemplateColumns: alcanceTabla === "semana" ? "minmax(6.5rem, 9rem) repeat(7, minmax(3.5rem, 1fr))" : `minmax(6rem, 8rem) repeat(${diasTabla.length}, minmax(1.5rem, 1fr))` }}
+                className={`grid flex-1 grid-rows-[max-content] items-stretch gap-y-1.5 ${alcanceTabla === "semana" ? "habitos-columnas-semana gap-x-1" : "gap-x-0.5"}`}
+                style={alcanceTabla === "mes" ? { gridTemplateColumns: `minmax(6rem, 8rem) repeat(${diasTabla.length}, minmax(1.5rem, 1fr))` } : undefined}
               >
                 <span />
                 {diasTabla.map((dia) => {
                   const esHoy = isSameDay(dia, hoy);
                   return (
-                    <div key={claveDia(dia)} className={`flex flex-col items-center rounded-lg py-1 leading-tight ${esHoy ? "bg-acento-suave" : "bg-panel"}`}>
-                      <span className={`first-letter:uppercase ${alcanceTabla === "semana" ? "text-xs" : "text-[10px]"} ${esHoy ? "font-semibold text-acento" : "text-texto"}`}>{alcanceTabla === "semana" ? NOMBRES_DIA[(dia.getDay() + 6) % 7].slice(0, 3) : INICIALES_DIA[(dia.getDay() + 6) % 7]}</span>
-                      <span className={`font-semibold tabular-nums ${alcanceTabla === "semana" ? "text-base" : "text-xs"} ${esHoy ? "text-acento" : ""}`}>{format(dia, "d")}</span>
+                    <div key={claveDia(dia)} data-hoy-habitos={esHoy ? "" : undefined} className="flex flex-col items-center rounded-lg bg-panel py-1 leading-tight">
+                      <span className={`first-letter:uppercase ${alcanceTabla === "semana" ? "text-xs" : "text-[10px]"} ${esHoy ? "font-semibold" : ""}`}>{alcanceTabla === "semana" ? NOMBRES_DIA[(dia.getDay() + 6) % 7].slice(0, 3) : INICIALES_DIA[(dia.getDay() + 6) % 7]}</span>
+                      <span className={`font-semibold tabular-nums ${alcanceTabla === "semana" ? "text-base" : "text-xs"}`}>{format(dia, "d")}</span>
                     </div>
                   );
                 })}
@@ -658,14 +640,16 @@ export function VistaHabitos() {
                   const indice = indexarRegistros(registros, h.id);
                   return (
                     <Fragment key={h.id}>
-                      <div data-testid="fila-tabla-habito" className="flex min-w-0 items-center gap-2 rounded-lg border-l-4 bg-panel px-2 py-1.5" style={{ borderLeftColor: h.color }}>
+                      <div data-testid="fila-tabla-habito" className="flex min-w-0 items-center gap-2 rounded-[.65rem] px-2 py-1.5" style={{ backgroundColor: h.color, color: textoSobre(h.color) }}>
                         <IconoHabito nombre={h.icono} color={h.color} />
-                        <span className="truncate text-sm font-medium" title={h.nombre}>{h.nombre}</span>
+                        <span className="truncate text-sm font-bold" title={h.nombre}>{h.nombre}</span>
                       </div>
                       {diasTabla.map((dia) => {
                         const r = indice.get(claveDia(dia));
                         return (
-                          <div key={claveDia(dia)} className={`flex items-center justify-center rounded-lg py-1 ${isSameDay(dia, hoy) ? "bg-acento-suave" : "bg-panel"}`}>
+                          <div key={claveDia(dia)} data-hoy-habitos={isSameDay(dia, hoy) ? "" : undefined}
+                            className="flex items-center justify-center rounded-lg bg-panel py-1"
+                            style={r?.estado === "hecho" ? { backgroundColor: `var(--habitos-fondo-celda, ${h.color})` } : undefined}>
                             <CeldaEstado
                               contorno
                               tamano={alcanceTabla === "semana" ? "h-10 w-10" : "h-6 w-6"}
@@ -675,7 +659,7 @@ export function VistaHabitos() {
                               etiqueta={`Marcar ${h.nombre} el ${format(dia, "EEEE d 'de' MMMM", { locale: es })}: ${NOMBRES_ESTADO[r?.estado ?? "vacio"]}`}
                               alPulsar={() => marcar(h, dia)}
                             >
-                              {h.metaDiaria > 1 && r ? <span className={`tabular-nums ${r.estado === "hecho" ? "font-medium text-white" : ""}`}>{r.valor}</span> : undefined}
+                              {h.metaDiaria > 1 && r ? <span className={`tabular-nums ${r.estado === "hecho" ? "font-medium" : ""}`}>{r.valor}</span> : undefined}
                             </CeldaEstado>
                           </div>
                         );
@@ -688,9 +672,8 @@ export function VistaHabitos() {
           </section>
         )}
 
-        <div className="lg:rounded-xl lg:border lg:border-borde lg:bg-[color-mix(in_srgb,var(--panel)_55%,transparent)] lg:p-3">
-        <div className={`grid items-start gap-4 ${seleccionado ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
-          <div className="min-w-0">
+        <div className="lg:flex lg:flex-col lg:rounded-xl lg:border lg:border-borde lg:bg-[color-mix(in_srgb,var(--panel)_55%,transparent)] lg:p-3" style={{ flexGrow: visibles.length }}>
+          <div className="min-w-0 lg:flex lg:flex-1 lg:flex-col">
             {!visibles.length && (
               <div className="mt-16 text-center">
                 <p className="font-medium">Aún no tienes hábitos</p>
@@ -698,40 +681,32 @@ export function VistaHabitos() {
               </div>
             )}
             {/* Una tarjeta por fila. */}
-            <ul className="grid items-start gap-1.5 lg:gap-2">
+            <ul className="grid items-start gap-1.5 lg:flex-1 lg:items-stretch lg:gap-2">
               {visibles.map((h) => {
                 const indice = indexarRegistros(registros, h.id);
-                const rachas = calcularRachas(h, indice, hoy);
-                const unidad = rachas.unidad === "semanas" ? "sem." : rachas.actual === 1 ? "día" : "días";
                 const abierto = abiertoId === h.id;
-                const alternar = () => setAbiertoId(abierto ? null : h.id);
+                const alternar = () => {
+                  setAbiertoId(abierto ? null : h.id);
+                  if (!abierto) setMes(hoy);
+                };
                 return (
                   <TarjetaHabito
                     key={h.id}
                     h={h}
                     abierto={abierto}
                     alternar={alternar}
-                    rachas={rachas}
-                    unidad={unidad}
                     indice={indice}
                     semana={semana}
                     hoy={hoy}
                     marcar={marcar}
-                    historialAbierto={seleccionId === h.id}
-                    alternarHistorial={() => {
-                      setSeleccionId(seleccionId === h.id ? null : h.id);
-                      setMes(new Date());
-                    }}
                     alEliminar={() => setBorrando(h)}
-                    historial={!enEscritorio && seleccionado?.id === h.id ? <div className="border-t border-borde p-3">{detalle}</div> : null}
+                    historial={abierto ? detalle : null}
                   />
                 );
               })}
             </ul>
             {visibles.length > 0 && <p className="mt-3 text-xs text-tenue">Despliega un hábito con la flecha para cambiar su nombre, fechas, ícono, color y frecuencia, o para marcar sus días.</p>}
           </div>
-          {enEscritorio && detalle}
-        </div>
         </div>
       </div>
 
@@ -745,7 +720,7 @@ export function VistaHabitos() {
           alCerrar={() => setBorrando(null)}
           alConfirmar={() => {
             void borrarHabito(borrando.id);
-            setSeleccionId(null);
+            setAbiertoId(null);
           }}
         />
       )}

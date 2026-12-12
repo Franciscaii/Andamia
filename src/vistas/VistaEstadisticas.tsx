@@ -17,6 +17,7 @@ import {
   type Resumen,
 } from "../logica/estadisticas";
 import { WIDGET_ACTUAL } from "../logica/widgetEscritorio";
+import { useEscritorio } from "../logica/useEscritorio";
 
 /** En el widget de estadísticas del PC no va el título: ya lo dice la barra del widget. */
 const EN_WIDGET = WIDGET_ACTUAL?.id === "estadistica-tareas" || WIDGET_ACTUAL?.id === "estadistica-habitos";
@@ -238,18 +239,6 @@ function Areas({ resumen, elegido, alElegir, llenar = false }: { resumen: Resume
 // ---------- Vista ----------
 
 /** Computador (1024 px o más), fuera del widget: ahí el período se elige en una tarjeta con los cuatro. */
-function useEscritorio(): boolean {
-  const consulta = "(min-width: 1024px)";
-  const [esc, setEsc] = useState(() => typeof window !== "undefined" && window.matchMedia(consulta).matches);
-  useEffect(() => {
-    const m = window.matchMedia(consulta);
-    const alCambiar = () => setEsc(m.matches);
-    m.addEventListener("change", alCambiar);
-    return () => m.removeEventListener("change", alCambiar);
-  }, []);
-  return esc;
-}
-
 /** Lo que muestra cada fila de la tarjeta de período: 17/11/2026, 16/11 – 22/11, Nov 2026 o 2026. */
 function valorDePeriodo(p: Periodo, ref: Date): string {
   switch (p) {
@@ -301,9 +290,9 @@ export function VistaEstadisticas({ tipo }: { tipo: TipoEstadistica }) {
       {!EN_WIDGET && <h1 className="text-xl font-semibold">{esTareas ? "Mis tareas completadas" : "Mis hábitos cumplidos"}</h1>}
       {tarjetaPeriodo ? (
         <header className="shrink-0 rounded-2xl border border-borde bg-panel px-6 py-3 shadow-sm">
-          <div role="group" aria-label="Período" className="mx-auto flex w-fit gap-2 rounded-full border border-[color-mix(in_srgb,var(--texto)_70%,transparent)] p-1.5">
+          <div role="group" aria-label="Período" className="agenda-alcance mx-auto flex w-full max-w-xl gap-0.5 rounded-xl bg-suave p-1">
             {PERIODOS.map((p) => (
-              <button key={p.id} type="button" aria-pressed={periodo === p.id} onClick={() => setPeriodo(p.id)} className={`w-36 rounded-full px-3 py-1.5 text-sm transition-colors ${periodo === p.id ? "bg-acento font-medium text-sobre-acento" : "bg-gray-300 text-texto hover:bg-gray-400/70"}`}>
+              <button key={p.id} type="button" aria-pressed={periodo === p.id} onClick={() => setPeriodo(p.id)} className={`flex-1 rounded-lg px-2 py-1 text-xs transition-colors ${periodo === p.id ? "bg-acento font-semibold text-sobre-acento" : "text-tenue hover:text-texto"}`}>
                 {p.nombre}
               </button>
             ))}

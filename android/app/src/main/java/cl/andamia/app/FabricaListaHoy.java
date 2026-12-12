@@ -89,7 +89,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             JSONObject datos = new JSONObject(json);
             String hoy = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
             boolean deOtroDia = !hoy.equals(datos.optString("fecha"));
-            List<String> filtros = semana ? DatosWidget.filtrosSemana(contexto, idWidget)
+            List<String> filtros = semana ? DatosWidget.filtros(contexto, idWidget)
                     : java.util.Collections.singletonList("todos");
             boolean todos = filtros.contains("todos");
             boolean conEventos = todos || filtros.contains("eventos");
@@ -337,9 +337,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         enTarjeta(vista, R.id.fichas_semana, fila);
         vista.removeAllViews(R.id.fichas_semana);
         boolean habito = fila.tipo == TIPO_HABITO;
-        int texto = color(contexto, R.color.widget_texto);
         int base = color(contexto, R.color.widget_fondo);
-        int neutro = mezcla(texto, 10, base);
+        int neutro = textoSobre(base) == Color.WHITE ? 0xFF6B7280 : 0xFF9CA3AF;
         for (Fila f : fila.fichas) {
             RemoteViews ficha = new RemoteViews(contexto.getPackageName(), R.layout.widget_ficha_semana);
             int propio = color(contexto, habito ? R.color.widget_acento : R.color.widget_evento);
@@ -349,11 +348,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                 // Usa el color del tema.
             }
             int relleno = habito ? (f.hecha ? propio : neutro) : mezcla(propio, 86, base);
-            int letra = habito && !f.hecha ? texto : textoSobre(relleno);
-            boolean habitoPendiente = habito && !f.hecha;
-            int borde = habitoPendiente ? Math.round(contexto.getResources().getDisplayMetrics().density) : 0;
-            ficha.setViewPadding(R.id.ficha_raiz, borde, borde, borde, borde);
-            TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, habitoPendiente ? 0xFFACB3BF : relleno);
+            int letra = habito && !f.hecha ? Color.WHITE : textoSobre(relleno);
+            TemaWidget.tenirFondo(ficha, R.id.ficha_raiz, relleno);
             TemaWidget.tenirFondo(ficha, R.id.ficha_superficie, relleno);
             TemaWidget.letra(ficha, R.id.ficha_nombre, 13);
             ficha.setTextColor(R.id.ficha_nombre, letra);

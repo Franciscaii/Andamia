@@ -149,7 +149,7 @@ final class Dibujos {
 
     // ---------- Calendario ----------
 
-    static Bitmap calendario(Context c, JSONObject mes, int ancho, int alto, float d, int acento, String filtro, boolean conTitulo) {
+    static Bitmap calendario(Context c, JSONObject mes, int ancho, int alto, float d, int acento, java.util.List<String> filtros, boolean conTitulo) {
         Tr.iniciar(c);
         Bitmap imagen = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888);
         Canvas lienzo = new Canvas(imagen);
@@ -168,10 +168,10 @@ final class Dibujos {
         if (!conTitulo) m = 1.5f * d;
         float y = conTitulo ? m + 16 * d : -8 * d;
         if (conTitulo) escribir(lienzo, mes.optString("titulo"), m, y, ancho - 2 * m, titulo);
-        boolean soloTareas = "tareas".equals(filtro);
-        boolean soloEventos = "eventos".equals(filtro);
-        boolean soloHabitos = "habitos".equals(filtro);
-        boolean conHabitos = soloHabitos || "todos".equals(filtro);
+        boolean todos = filtros.contains("todos");
+        boolean conTareas = todos || filtros.contains("tareas");
+        boolean conEventos = todos || filtros.contains("eventos");
+        boolean conHabitos = todos || filtros.contains("habitos");
         JSONArray habitosMes = mes.optJSONArray("habitos");
 
         // Nombres de los días, en mayúsculas y grandes como el calendario del celular (sin domingo rojo).
@@ -240,15 +240,13 @@ final class Dibujos {
             JSONArray todas = celda.optJSONArray("entradas");
             int total = celda.optInt("total", todas == null ? 0 : todas.length());
             int eventos = celda.optInt("eventos", 0);
-            if (soloTareas) total -= eventos;
-            if (soloEventos) total = eventos;
-            if (soloHabitos) total = 0;
+            total = (conTareas ? total - eventos : 0) + (conEventos ? eventos : 0);
             JSONArray entradas = new JSONArray();
-            for (int k = 0; !soloHabitos && todas != null && k < todas.length(); k++) {
+            for (int k = 0; (conTareas || conEventos) && todas != null && k < todas.length(); k++) {
                 JSONObject e = todas.optJSONObject(k);
                 if (e == null) continue;
                 boolean esEvento = e.optBoolean("evento");
-                if ((soloTareas && esEvento) || (soloEventos && !esEvento)) continue;
+                if (esEvento ? !conEventos : !conTareas) continue;
                 entradas.put(e);
             }
             // Los hábitos del día, después de eventos y tareas (con "Hábitos" o "Todos").

@@ -47,6 +47,7 @@ interface Props {
   abierta: boolean;
   alAbrir: () => void;
   mostrarLista?: boolean;
+  mostrarFecha?: boolean;
   consulta?: string;
   acciones?: ReactNode;
   // Arrastre, cuando la fila es ordenable.
@@ -59,7 +60,7 @@ interface Props {
   clase?: string;
 }
 
-export function FilaTarea({ tarea, abierta, alAbrir, mostrarLista, consulta = "", acciones, refFila, estilo, asaProps, filaProps, arrastrando, clase = "" }: Props) {
+export function FilaTarea({ tarea, abierta, alAbrir, mostrarLista, mostrarFecha = true, consulta = "", acciones, refFila, estilo, asaProps, filaProps, arrastrando, clase = "" }: Props) {
   const listas = useTienda((s) => s.listas);
   const etiquetas = useTienda((s) => s.etiquetas);
   const completarTarea = useTienda((s) => s.completarTarea);
@@ -103,7 +104,7 @@ export function FilaTarea({ tarea, abierta, alAbrir, mostrarLista, consulta = ""
           </span>
         )}
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-tenue empty:hidden">
-          {tarea.vence && (
+          {mostrarFecha && tarea.vence && (
             <span className={`flex items-center gap-1 ${atrasada ? "font-medium text-peligro" : ""}`}>
               {!tarea.todoElDia && <AlarmClock size={12} />}
               {etiquetaFecha(tarea)}

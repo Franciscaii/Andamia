@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { CalendarClock, ChartArea, ChartPie, CalendarDays, CalendarRange, CheckCheck, Flame, Grid2x2, Settings, ChevronDown, ChevronRight, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Plus, Sunrise, Tag, Trash2, PanelLeftClose } from "lucide-react";
+import { CalendarClock, ChartArea, ChartPie, CalendarDays, CalendarRange, CheckCheck, Disc3, Flame, Grid2x2, Settings, ChevronDown, ChevronRight, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Plus, Sunrise, Tag, Trash2, PanelLeftClose } from "lucide-react";
 import { listasActivas } from "../config";
 import { useTienda } from "../datos/tienda";
 import { type VistaInteligente, VISTAS_INTELIGENTES } from "../logica/vistas";
@@ -7,6 +7,8 @@ import { hashDe, INICIO, irA, type Seccion } from "../logica/ruta";
 import type { Carpeta, Lista } from "../modelos/tipos";
 import { DialogoCarpeta, DialogoLista } from "./Dialogos";
 import { Confirmar } from "./Modal";
+import { puenteEscritorio } from "../logica/puenteEscritorio";
+import { esAppNativa } from "../logica/plataforma";
 
 const ICONOS: Record<VistaInteligente, ReactNode> = {
   todas: <Layers size={22} />,
@@ -158,7 +160,8 @@ export function BarraLateral({ seccion, alOcultar }: { seccion: Seccion; alOcult
         ))}
         <Fila href={hashDe({ tipo: "calendario", modo: seccion.tipo === "calendario" ? seccion.modo : "mes" })} activa={seccion.tipo === "calendario"} icono={<CalendarRange size={22} />} nombre="Calendario" />
         <Fila href={hashDe({ tipo: "habitos" })} activa={seccion.tipo === "habitos"} icono={<Flame size={22} />} nombre="Hábitos" />
-        <Fila href={hashDe({ tipo: "matriz" })} activa={seccion.tipo === "matriz"} icono={<Grid2x2 size={22} />} nombre="Matriz" />
+        {!esAppNativa() && <Fila href={hashDe({ tipo: "matriz" })} activa={seccion.tipo === "matriz"} icono={<Grid2x2 size={22} />} nombre="Matriz" />}
+        {puenteEscritorio() && <Fila href={hashDe({ tipo: "ruleta" })} activa={seccion.tipo === "ruleta"} icono={<Disc3 size={22} />} nombre="Ruleta Rusa" />}
         <Fila href={hashDe({ tipo: "estadisticas", de: "tareas" })} activa={seccion.tipo === "estadisticas" && seccion.de === "tareas"} icono={<ChartPie size={22} />} nombre="Estadística Tareas" />
         <Fila href={hashDe({ tipo: "estadisticas", de: "habitos" })} activa={seccion.tipo === "estadisticas" && seccion.de === "habitos"} icono={<ChartArea size={22} />} nombre="Estadística Hábitos" />
 

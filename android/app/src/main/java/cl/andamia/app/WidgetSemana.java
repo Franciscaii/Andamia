@@ -16,13 +16,14 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
  * Widget "Semana" del celular, como la vista Día de la app: arriba el mes con flechas para
  * cambiar de semana, los filtros Tareas / Eventos / Hábitos / Todos y el "+"; luego la tira de 7 días
- * (el elegido en un círculo y un punto en los días con algo); abajo, los eventos y las tarjetas
+ * (con un punto en los días con tareas pendientes); abajo, los eventos y las tarjetas
  * "Tareas hoy" y "Completadas" del día elegido. Parte en hoy y vuelve a hoy al día siguiente.
  */
 public class WidgetSemana extends AppWidgetProvider {
@@ -42,6 +43,29 @@ public class WidgetSemana extends AppWidgetProvider {
         R.id.semana_num_0, R.id.semana_num_1, R.id.semana_num_2, R.id.semana_num_3,
         R.id.semana_num_4, R.id.semana_num_5, R.id.semana_num_6,
     };
+    private static final int[] PUNTOS = {
+        R.id.semana_punto_0, R.id.semana_punto_1, R.id.semana_punto_2, R.id.semana_punto_3,
+        R.id.semana_punto_4, R.id.semana_punto_5, R.id.semana_punto_6,
+    };
+
+    private static boolean tienePendientes(JSONObject dia, Set<String> completadas) {
+        JSONArray ids = dia.optJSONArray("pendientesDelDia");
+        if (ids != null) {
+            for (int i = 0; i < ids.length(); i++) {
+                if (!completadas.contains(ids.optString(i))) return true;
+            }
+            return false;
+        }
+        // Los datos guardados antes de la actualización aún no tienen la lista de IDs.
+        JSONArray tareas = dia.optJSONArray("tareas");
+        String fecha = dia.optString("fecha");
+        for (int i = 0; tareas != null && i < tareas.length(); i++) {
+            JSONObject tarea = tareas.optJSONObject(i);
+            if (tarea != null && fecha.equals(tarea.optString("vence"))
+                    && !tarea.optBoolean("hecha") && !completadas.contains(tarea.optString("id"))) return true;
+        }
+        return false;
+    }
     private static final String[] FILTROS = { "tareas", "eventos", "habitos", "todos" };
     private static final int[] BOTONES_FILTRO = { R.id.semana_f_tareas, R.id.semana_f_eventos, R.id.semana_f_habitos, R.id.semana_f_todos };
 
@@ -97,7 +121,7 @@ public class WidgetSemana extends AppWidgetProvider {
             String dia = intent.getStringExtra(EXTRA_DIA);
             String filtro = intent.getStringExtra(EXTRA_FILTRO);
             if (dia != null) DatosWidget.elegirDia(contexto, id, dia + "|" + hoy());
-            if (filtro != null) DatosWidget.alternarFiltroSemana(contexto, id, filtro);
+            if (filtro != null) DatosWidget.alternarFiltro(contexto, id, filtro);
             AppWidgetManager gestor = AppWidgetManager.getInstance(contexto);
             dibujar(contexto, gestor, id);
             gestor.notifyAppWidgetViewDataChanged(new int[] { id }, R.id.semana_lista);
@@ -186,7 +210,7 @@ public class WidgetSemana extends AppWidgetProvider {
         int acento = FabricaListaHoy.color(contexto, R.color.widget_acento);
         int sobreAcento = FabricaListaHoy.color(contexto, R.color.widget_boton_texto);
         int suave = FabricaListaHoy.color(contexto, R.color.widget_evento_suave);
-        java.util.List<String> filtros = DatosWidget.filtrosSemana(contexto, idWidget);
+        java.util.List<String> filtros = DatosWidget.filtros(contexto, idWidget);
         String direccion = "andamia://hoy";
 
         // Mes y flechas.
@@ -215,6 +239,7 @@ public class WidgetSemana extends AppWidgetProvider {
         if (elegida >= 0) {
             int inicio = elegida - elegida % 7;
             String hoy = hoy();
+            Set<String> completadas = DatosWidget.leerCompletadas(contexto);
             for (int i = 0; i < DIAS.length; i++) {
                 JSONObject d = dias.optJSONObject(inicio + i);
                 if (d == null) {
@@ -228,9 +253,12 @@ public class WidgetSemana extends AppWidgetProvider {
                 vista.setTextViewText(NOMBRES[i], d.optString("nombre"));
                 vista.setTextColor(NOMBRES[i], esElegido ? sobreAcento : esHoy ? acento : tenue);
                 vista.setTextViewText(NUMEROS[i], String.valueOf(d.optInt("numero")));
-                vista.setInt(DIAS[i], "setBackgroundResource", esElegido ? R.drawable.widget_filtro_elegido : R.drawable.widget_nada);
-                if (esElegido) TemaWidget.tenirFondo(vista, DIAS[i], acento);
+                vista.setInt(DIAS[i], "setBackgroundResource", esElegido ? R.drawable.widget_filtro_elegido
+                        : esHoy ? R.drawable.widget_semana_hoy_contorno : R.drawable.widget_nada);
+                if (esElegido || esHoy) TemaWidget.tenirFondo(vista, DIAS[i], acento);
                 vista.setTextColor(NUMEROS[i], esElegido ? sobreAcento : esHoy ? acento : texto);
+                vista.setViewVisibility(PUNTOS[i], tienePendientes(d, completadas) ? View.VISIBLE : View.INVISIBLE);
+                vista.setInt(PUNTOS[i], "setColorFilter", esElegido ? sobreAcento : acento);
                 vista.setOnClickPendingIntent(DIAS[i], accion(contexto, idWidget, "dia", fecha, i));
             }
             JSONObject dia = dias.optJSONObject(elegida);

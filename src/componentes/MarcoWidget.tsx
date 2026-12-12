@@ -268,7 +268,7 @@ export function MarcoWidget({
         <div
           data-testid="barra-widget"
           title={`Arrastra aquí para mover el widget ${nombre}`}
-          className="group/agarre relative z-30 flex h-3.5 shrink-0 cursor-grab items-center justify-center [-webkit-app-region:drag]"
+          className={`group/agarre relative z-30 flex ${id === "semana" ? "h-6" : "h-3.5"} shrink-0 cursor-grab items-center justify-center [-webkit-app-region:drag]`}
         >
           <span data-testid="agarradera-widget" aria-hidden className="flex h-2.5 w-12 items-center justify-center rounded-full bg-[var(--panel-solido)] text-tenue opacity-60 shadow-sm transition-opacity group-hover/agarre:opacity-100">
             <GripHorizontal size={11} />
