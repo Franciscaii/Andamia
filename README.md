@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/App%20PC-1.4.2-7c3aed" alt="App PC 1.4.2">
-  <img src="https://img.shields.io/badge/App%20Android-1.76-7c3aed" alt="App Android 1.76">
+  <img src="https://img.shields.io/badge/App%20PC-1.121.0-7c3aed" alt="App PC 1.121.0">
+  <img src="https://img.shields.io/badge/App%20Android-1.98-7c3aed" alt="App Android 1.98">
   <img src="https://img.shields.io/badge/Idiomas-Espa%C3%B1ol%20%7C%20English-0ea5e9" alt="Idiomas: español e inglés">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d6" alt="Windows 10 y 11">
   <img src="https://img.shields.io/badge/Android-7.0%2B-3ddc84" alt="Android 7.0 o superior">
@@ -38,12 +38,15 @@ Mira la app funcionando en el celular y en el PC: [▶️ Ver el video en YouTub
 |---|---|
 | **Organización** | Bandeja de entrada, listas con color, carpetas y etiquetas |
 | **Vistas** | Todas, Hoy, Mañana, Próximos 7 días, Completadas y Papelera |
-| **Tareas** | Título, notas, fecha y hora, cuatro prioridades, etiquetas y subtareas |
+| **Tareas** | Título, notas, fecha y hora, cuatro prioridades, dificultad, etiquetas y subtareas que puedes añadir, editar y marcar como hechas |
 | **Repetición** | Diaria, semanal por días, mensual, anual, cada N o personalizada |
 | **Recordatorios** | Uno o varios por tarea; apagados por defecto (ver [Consideraciones](#consideraciones-importantes)) |
 | **Kanban** | Columnas propias por lista, con tareas que se arrastran entre ellas |
 | **Calendario** | Vista de mes y de semana, arrastrar para cambiar la fecha, y panel de tareas sin fecha |
-| **Matriz de Eisenhower** | Cuatro cuadrantes; arrastrar entre ellos cambia la prioridad |
+| **Fechas y duración (PC y Android)** | Tiempo estimado en minutos u horas, fecha fija o rango flexible con indicador visual |
+| **Semana (PC y Android)** | Tareas, eventos y hábitos con barra de progreso y pronóstico por comuna de Chile |
+| **Ruleta rusa (PC y Android)** | Filtra por período, dificultad o etiqueta, elige las tareas que participan y gira para escoger una |
+| **Tablero de prioridades (PC)** | Arrastra una tarea entre los cuatro cuadrantes para cambiar su prioridad |
 | **Hábitos** | Frecuencias, objetivo por día, rachas, historial, cumplimiento y confeti por hábito |
 | **Búsqueda** | En títulos, notas y subtareas, sin distinguir mayúsculas ni acentos, con filtros |
 | **Entrada rápida** | Una línea con fecha, hora, prioridad, etiqueta y lista |
@@ -55,10 +58,10 @@ Mira la app funcionando en el celular y en el PC: [▶️ Ver el video en YouTub
 | App | Qué es | Dónde está | Cómo se actualiza |
 |---|---|---|---|
 | **Web** | La versión en el navegador | [andamia-85eab.web.app](https://andamia-85eab.web.app) | Se publica con `npm run deploy` |
-| **PC (Windows)** | La web en su propia ventana, con bandeja, atajo y modo widget | Instalador `Andamia-Instalador-<versión>.exe` en la sección **Releases** del repositorio (etiqueta `escritorio`) | Se actualiza sola al cambiar la web; el instalador solo cambia si cambia `escritorio/` |
-| **Android** | La web dentro de la app, con widgets para la pantalla de inicio | Archivo `Andamia-Android.apk` en la rama `apk-descargas` o en *Artifacts* de la acción **App de Android** | Instalar el `.apk` nuevo encima del anterior; los datos no se pierden |
+| **PC (Windows) 1.121.0** | Aplicación de escritorio con planificador y widgets | [Descargar EXE 1.121.0](https://github.com/Franciscaii/Andamia/releases/download/escritorio/Andamia-Instalador-1.121.0.exe) | Ejecuta el nuevo instalador de [Releases](https://github.com/Franciscaii/Andamia/releases/tag/escritorio) |
+| **Android 1.98** | Aplicación para celular con widgets de pantalla de inicio | [Descargar APK 1.98](https://raw.githubusercontent.com/Franciscaii/Andamia/6a98370d6516d9a5e792f1119d6075f9b3235a76/Andamia-Android.apk) | Instala la nueva APK de la rama `apk-descargas` sobre la anterior, sin desinstalarla |
 
-> **Nota:** la app de Android no usa el service worker ni el botón "Instalar"; el resto de la web es igual.
+> La app de Android incluye su propia interfaz y prescinde del *service worker* y del botón «Instalar» de la web.
 
 ### App de PC (Windows)
 
@@ -66,6 +69,9 @@ Mira la app funcionando en el celular y en el PC: [▶️ Ver el video en YouTub
 |---|---|
 | Bandeja | Cerrar la ventana la esconde junto al reloj; "Salir" la cierra |
 | Atajo global | **Ctrl + Alt + N** abre "Hoy" con el cursor en "Añadir tarea" |
+| Planificador | Propone un plan según el tiempo disponible, la energía, la concentración, las prioridades y los plazos. Funciona en modo local o con Gemini |
+| Chat del planificador | Permite completar las duraciones que faltan y pulsar **Guardar y planificar** antes de generar el plan del día |
+| Widgets de escritorio | Semana, Calendario, Tablero de prioridades y estadísticas de tareas y hábitos en ventanas independientes |
 | Modo escritorio | Ventana chica con "Hoy", detrás de las demás; vuelve tras Windows + D |
 | Modo mini | Ventana chica, siempre encima, en la esquina inferior derecha |
 | Inicio con Windows | Opción para arrancar escondida en la bandeja |
@@ -75,12 +81,14 @@ Mira la app funcionando en el celular y en el PC: [▶️ Ver el video en YouTub
 
 | Función | Detalle |
 |---|---|
-| Widgets | Hoy, Semana, Matriz, Calendario, Estadística de tareas y Estadística de hábitos |
+| Widgets | Hoy, Semana, Calendario, Estadística de tareas y Estadística de hábitos |
 | Widget Hoy | Tareas de hoy y atrasadas (hasta 30); el círculo la marca como hecha |
-| Widget Semana | Hábitos que se marcan desde el widget, con confeti por hábito |
+| Widget Semana | Permite navegar entre días, filtrar tareas, eventos y hábitos, y marcar hábitos con confeti |
+| Pronóstico del widget | Muestra un icono por día y las temperaturas máxima y mínima junto a la barra de progreso cuando hay datos |
+| Tareas del widget | Distingue las fechas flexibles y las tareas atrasadas con iconos |
 | "+" de los widgets | Crea una tarea, un evento o un hábito sin abrir la app |
 | Botón atrás | Vuelve atrás dentro de la app o la deja en segundo plano |
-| Sin Google | Inicia sesión con correo y contraseña |
+| Inicio de sesión | Correo y contraseña o selección de una cuenta de Google en Android |
 
 Si la app no se abre en todo el día, el widget Hoy muestra la lista del día anterior y lo indica en el título.
 
@@ -118,7 +126,9 @@ flowchart LR
 | Compilación | Vite 8, TypeScript, vite-plugin-pwa y Workbox |
 | Pruebas | Vitest, Playwright, emuladores de Firebase |
 | PC | Electron 44, electron-builder (instalador NSIS) |
-| Android | Capacitor 8, widgets con RemoteViews, minSdk 24 |
+| Android | Capacitor 8, Credential Manager, Google ID, widgets con RemoteViews, minSdk 24 |
+| Pronóstico | Open-Meteo y catálogo de comunas de Chile |
+| Planificador de PC | Reglas locales y conexión opcional con Gemini |
 
 ## Instalación y configuración
 
@@ -152,8 +162,11 @@ Para activar las cuentas, copia `.env.example` como `.env.local` y completa los 
 | `VITE_RECORDATORIOS` | No | Con `si`, muestra los recordatorios de tareas y hábitos |
 | `VITE_FIREBASE_EMULADORES` | No | Usa los emuladores locales en vez del proyecto real |
 | `VITE_LISTAS` | No | Muestra el botón para crear listas y carpetas en el menú |
+| `GEMINI_API_KEY` | No | Habilita Gemini en el planificador de Windows. En desarrollo se lee desde `.env.local` en la raíz del proyecto |
 
 La app de Android usa `.env.android` (configuración pública de Firebase). La llave de firma va en dos secretos del repositorio: `ANDAMIA_LLAVE_BASE64` y `ANDAMIA_LLAVE_CLAVE`.
+
+En Windows, la app instalada lee `GEMINI_API_KEY` desde el archivo `.env.local` de la carpeta de datos de usuario de Electron. Mantén la clave fuera del repositorio y del instalador.
 
 ## Comandos
 
@@ -214,14 +227,14 @@ Enviar informe mañana 9am !alta #trabajo ~Oficina
 | Semana | Arrastrar a una hora fija la fija; a la fila superior la deja para todo el día |
 | Sin fecha | Arrastrar una tarea a este panel le quita la fecha y la repetición |
 
-### Matriz de Eisenhower
+### Tablero de prioridades (PC)
 
 | Cuadrante | Prioridad |
 |---|---|
-| Urgente e importante | Alta |
-| Importante, no urgente | Media |
-| Urgente, no importante | Baja |
-| Ni urgente ni importante | Ninguna |
+| Urgencia alta + importancia alta | Alta |
+| Urgencia media + importancia media | Media |
+| Urgencia baja + importancia baja | Baja |
+| Urgencia mínima + importancia mínima | Ninguna |
 
 Solo muestra tareas pendientes, primero las que vencen antes.
 
@@ -284,6 +297,7 @@ Después abre <http://localhost:4173>. Ese puerto tiene su propia base de datos:
 | Envío programado | Requiere Cloud Functions, que no están en el plan gratuito de Firebase |
 | Llave de firma Android | `andamia-android.jks` y su contraseña no van en el repositorio; sin ellas no se puede actualizar la app instalada |
 | Widgets de Android | Se alimentan desde la app cada vez que cambian las tareas |
+| Google en Android | Para compilar con otra firma, registra el paquete y sus huellas SHA-1 y SHA-256 en Firebase. El cliente web de OAuth debe pertenecer al mismo proyecto |
 
 ## Estructura del proyecto
 
