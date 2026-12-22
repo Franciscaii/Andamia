@@ -250,7 +250,8 @@ public class WidgetSemana extends AppWidgetProvider {
                 String fecha = d.optString("fecha");
                 boolean esElegido = inicio + i == elegida;
                 boolean esHoy = hoy.equals(fecha);
-                vista.setTextViewText(NOMBRES[i], d.optString("nombre"));
+                String icono = d.optString("iconoClima");
+                vista.setTextViewText(NOMBRES[i], d.optString("nombre") + (icono.isEmpty() ? "" : "\n" + icono));
                 vista.setTextColor(NOMBRES[i], esElegido ? sobreAcento : esHoy ? acento : tenue);
                 vista.setTextViewText(NUMEROS[i], String.valueOf(d.optInt("numero")));
                 vista.setInt(DIAS[i], "setBackgroundResource", esElegido ? R.drawable.widget_filtro_elegido

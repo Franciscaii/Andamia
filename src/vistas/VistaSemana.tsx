@@ -594,7 +594,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
         <div data-testid="tarjeta-tareas" className="overflow-hidden rounded-xl border border-borde bg-panel">
           <section aria-label="Tareas del día" className={`px-2 ${EN_WIDGET ? "pt-2 pb-1" : "pt-3 pb-2 lg:pt-2 lg:pb-1"}`}>
             <div className="semana-avance px-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><ClipboardCheck size={16} aria-hidden className="text-texto" />{esHoy ? "Tareas de Hoy" : "Tareas del día"}</h2>
+              <h2 data-hoy={esHoy || undefined} className="flex items-center gap-1.5 text-sm font-semibold"><ClipboardCheck size={16} aria-hidden className="text-texto" />{esHoy ? "Tareas de Hoy" : "Tareas del día"}</h2>
               <BarraProgreso {...contenido.progreso} />
               {clima}
             </div>

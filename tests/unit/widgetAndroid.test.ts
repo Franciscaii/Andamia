@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { habitosDelDia } from "../../src/logica/habitos";
 import { datosDelWidget, datosDeWidgets, definicionesDeHabitos, leerEdiciones, leerHabitosMarcados, mesDelWidget } from "../../src/logica/widgetAndroid";
 import type { Habito, Lista, RegistroHabito, Tarea } from "../../src/modelos/tipos";
@@ -13,6 +13,20 @@ const listas: Lista[] = [{ id: "trabajo", nombre: "Trabajo", incluirEnTodas: tru
 
 describe("datosDelWidget", () => {
   const ahora = new Date(2026, 10, 9, 10, 0);
+  it("muestra el clima de la comuna y distingue fechas flexibles de fijas en Semana", () => {
+    const resumen = { temperaturas: "24°/11°", iconoClima: "☀️", clima: "☀️  ↑24°  ↓11°  ·  Santiago" };
+    vi.stubGlobal("localStorage", { getItem: (clave: string) => clave === "andamia-clima-widget-v2"
+      ? JSON.stringify({ codigo: "13101", hora: Date.now(), dias: { "2026-11-09": resumen } }) : null });
+    try {
+      const tareas = [base, { ...base, id: "fija", fechaFija: true }];
+      const { semanaDias } = datosDeWidgets({ tareas, listas, etiquetas: [], habitos: [], registros: [] }, ahora);
+      const dia = semanaDias.find(d => d.hoy)!;
+      expect(dia).toMatchObject(resumen);
+      expect(dia.tareas.find(t => t.id === "t1")?.flexible).toBe(true);
+      expect(dia.tareas.find(t => t.id === "fija")?.flexible).toBe(false);
+      expect(semanaDias.find(d => !d.hoy)?.clima).toBeUndefined();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it("lleva las tareas de hoy y las atrasadas, con hora, lista y prioridad", () => {
     const tareas = [
       base,

@@ -161,7 +161,7 @@ export function BarraLateral({ seccion, alOcultar }: { seccion: Seccion; alOcult
         <Fila href={hashDe({ tipo: "calendario", modo: seccion.tipo === "calendario" ? seccion.modo : "mes" })} activa={seccion.tipo === "calendario"} icono={<CalendarRange size={22} />} nombre="Calendario" />
         <Fila href={hashDe({ tipo: "habitos" })} activa={seccion.tipo === "habitos"} icono={<Flame size={22} />} nombre="Hábitos" />
         {!esAppNativa() && <Fila href={hashDe({ tipo: "matriz" })} activa={seccion.tipo === "matriz"} icono={<Grid2x2 size={22} />} nombre="Tablero de Prioridades" multilínea />}
-        {puenteEscritorio() && <Fila href={hashDe({ tipo: "ruleta" })} activa={seccion.tipo === "ruleta"} icono={<Disc3 size={22} />} nombre="Ruleta Rusa" />}
+        {(puenteEscritorio() || esAppNativa()) && <Fila href={hashDe({ tipo: "ruleta" })} activa={seccion.tipo === "ruleta"} icono={<Disc3 size={22} />} nombre="Ruleta Rusa" />}
         {puenteEscritorio() && <Fila href={hashDe({ tipo: "planificador" })} activa={seccion.tipo === "planificador"} icono={<Bot size={22} />} nombre="Agente" />}
         <Fila href={hashDe({ tipo: "estadisticas", de: "tareas" })} activa={seccion.tipo === "estadisticas" && seccion.de === "tareas"} icono={<ChartPie size={22} />} nombre="Estadística Tareas" />
         <Fila href={hashDe({ tipo: "estadisticas", de: "habitos" })} activa={seccion.tipo === "estadisticas" && seccion.de === "habitos"} icono={<ChartArea size={22} />} nombre="Estadística Hábitos" />

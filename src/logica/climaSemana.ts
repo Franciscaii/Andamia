@@ -69,6 +69,42 @@ async function cargarClima(ciudad: CiudadClima, signal: AbortSignal) {
   return datos;
 }
 
+const CLAVE_WIDGET = "andamia-clima-widget-v2";
+export const CAMBIO_CLIMA = "andamia:clima";
+type ResumenClima = Record<string, { iconoClima: string; clima: string; temperaturas: string }>;
+
+function guardarResumen(ciudad: CiudadClima, datos: Map<string, ClimaDia>) {
+  if (leerCiudad().codigoComuna !== ciudad.codigoComuna) return;
+  const dias: ResumenClima = {};
+  for (const [fecha, { codigo, minima, maxima }] of datos) {
+    const iconoClima = codigo === 0 ? "☀️" : codigo <= 2 ? "🌤️" : codigo === 3 ? "☁️" :
+      codigo <= 48 ? "🌫️" : codigo >= 95 ? "⛈️" : (codigo >= 71 && codigo <= 77) || codigo >= 85 ? "❄️" : "🌧️";
+    dias[fecha] = { iconoClima, temperaturas: `${maxima}°/${minima}°`, clima: `${iconoClima}  ↑${maxima}°  ↓${minima}°  ·  ${ciudad.nombre.split(",")[0]}` };
+  }
+  try {
+    localStorage.setItem(CLAVE_WIDGET, JSON.stringify({ codigo: ciudad.codigoComuna, hora: Date.now(), dias }));
+    window.dispatchEvent(new Event(CAMBIO_CLIMA));
+  } catch { /* Puede no haber almacenamiento disponible. */ }
+}
+
+export function climaWidget(vigencia = 24 * 3600000): ResumenClima {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_WIDGET) ?? "null");
+    if (guardado?.codigo === leerCiudad().codigoComuna && Date.now() - guardado.hora < vigencia) return guardado.dias ?? {};
+  } catch { /* El clima es opcional. */ }
+  return {};
+}
+
+export async function refrescarClimaWidget() {
+  if (Object.keys(climaWidget(1800000)).length) return;
+  const ciudad = leerCiudad();
+  const control = new AbortController();
+  const limite = setTimeout(() => control.abort(), 4500);
+  try { guardarResumen(ciudad, await cargarClima(ciudad, control.signal)); }
+  catch { /* Sin red se conserva el último pronóstico disponible. */ }
+  finally { clearTimeout(limite); }
+}
+
 export function useClimaSemana(hoy: string) {
   const [ciudad, setCiudad] = useState(leerCiudad);
   const [pronostico, setPronostico] = useState<{ clave: string; datos: Map<string, ClimaDia> }>();
@@ -85,12 +121,14 @@ export function useClimaSemana(hoy: string) {
     function actualizar() {
       const guardado = cache.get(clave);
       if (guardado && guardado.caduca > Date.now()) {
+        guardarResumen(ciudad, guardado.datos);
         setPronostico({ clave, datos: guardado.datos });
         return;
       }
       void cargarClima(ciudad, control.signal).then((datos) => {
         if (control.signal.aborted) return;
         cache.set(clave, { datos, caduca: Date.now() + 30 * 60 * 1000 });
+        guardarResumen(ciudad, datos);
         setPronostico({ clave, datos });
       }).catch(() => {});
     }
@@ -110,6 +148,7 @@ export function useClimaSemana(hoy: string) {
     cambiarCiudad(nueva: CiudadClima) {
       setCiudad(nueva);
       try { localStorage.setItem(CLAVE, JSON.stringify(nueva)); } catch { /* La selección sigue activa en esta vista. */ }
+      window.dispatchEvent(new Event(CAMBIO_CLIMA));
     },
   };
 }

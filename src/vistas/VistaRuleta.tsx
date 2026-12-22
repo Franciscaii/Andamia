@@ -44,6 +44,16 @@ function Sorteo({ opciones, seleccion, alternar, etiquetas }: {
   const temporizador = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(temporizador.current), []);
   const porClave = new Map(etiquetas.map((etiqueta) => [etiqueta.nombre, etiqueta]));
+  function etiquetaDe(clave: string) {
+    return porClave.get(clave) ?? { nombreVisible: clave, color: "#475569" };
+  }
+  function insignias(tarea: Tarea) {
+    return tarea.etiquetas.map((clave) => {
+      const e = etiquetaDe(clave);
+      return <span key={clave} className="inline-block max-w-full break-words rounded-xl px-2 py-0.5 text-xs font-semibold"
+        style={{ backgroundColor: e.color, color: textoSobre(e.color) }}>{e.nombreVisible}</span>;
+    });
+  }
   const tareas = opciones.filter(({ id }) => seleccion.has(id));
   const numeros = new Map(tareas.map(({ id }, indice) => [id, indice + 1]));
   const paso = tareas.length ? 360 / tareas.length : 360;
@@ -71,7 +81,7 @@ function Sorteo({ opciones, seleccion, alternar, etiquetas }: {
   }
 
   return (
-    <div className="grid flex-1 content-center gap-5 rounded-2xl bg-[var(--panel-solido)] p-4 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:p-5">
+    <div className="grid flex-none grid-cols-[minmax(0,1fr)] content-start md:flex-1 md:content-center gap-5 rounded-2xl bg-[var(--panel-solido)] p-4 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:p-5">
         <div aria-live="polite" className="grid min-h-16 min-w-0 place-items-center md:col-start-1 md:row-start-1">
             <button type="button" disabled={!resultado} aria-label={resultado ? `Abrir tarea elegida: ${resultado.titulo}` : "Tarea elegida"}
               onClick={() => { if (resultado) irA(SECCION, resultado.id); }}
@@ -82,6 +92,7 @@ function Sorteo({ opciones, seleccion, alternar, etiquetas }: {
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-medium text-tenue">Tarea elegida</span>
                 <span className="block min-h-6 font-bold break-words">{resultado?.titulo}</span>
+                {resultado && <span className="flex flex-wrap gap-1">{insignias(resultado)}</span>}
               </span>
               {resultado && <ChevronRight size={18} className="shrink-0 text-tenue" aria-hidden />}
             </button>
@@ -100,17 +111,17 @@ function Sorteo({ opciones, seleccion, alternar, etiquetas }: {
                   : <circle cx="50" cy="50" r="50" fill={sectores.length ? COLORES_RUEDA[0] : "var(--suave)"} />}
               </svg>
               {tareas.length <= 32 && sectores.map(({ tarea, angulo, paleta }, indice) => {
-                const etiqueta = tarea.etiquetas.map((clave) => porClave.get(clave)).find(Boolean);
+                const etiqueta = tarea.etiquetas.length ? etiquetaDe(tarea.etiquetas[0]) : null;
                 const nivel = dificultadDe(tarea);
                 return (
                   <div className="ruleta-sector" key={tarea.id}
                     style={{ transform: `rotate(${angulo - 90}deg)`, color: COLORES_TITULO[paleta] }}>
                     <div className="ruleta-sector-contenido">
                       <span className="block truncate font-extrabold">{tareas.length <= 12 ? tarea.titulo : indice + 1}</span>
-                      {tareas.length <= 12 && (
+                      {tareas.length <= 16 && (
                         <div className="ruleta-sector-insignias">
                           {etiqueta && <span className="ruleta-sector-etiqueta" style={{ background: etiqueta.color, color: textoSobre(etiqueta.color) }}>{etiqueta.nombreVisible}</span>}
-                          {nivel !== "ninguna" && <IndicadorCarga nivel={nivel} enPunta />}
+                          {tareas.length <= 12 && nivel !== "ninguna" && <IndicadorCarga nivel={nivel} enPunta />}
                         </div>
                       )}
                     </div>
@@ -156,11 +167,7 @@ function Sorteo({ opciones, seleccion, alternar, etiquetas }: {
                       {numero && tareas.length > 12 && tareas.length <= 32 && <span aria-hidden className="mr-1 text-tenue">{numero}.</span>}
                       {tarea.titulo}
                     </span>
-                    {tarea.etiquetas.map((clave) => {
-                      const etiqueta = porClave.get(clave);
-                      if (!etiqueta) return null;
-                      return <span key={clave} className="max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: etiqueta.color, color: textoSobre(etiqueta.color) }}>{etiqueta.nombreVisible}</span>;
-                    })}
+                    {insignias(tarea)}
                     {nivel !== "ninguna" && <span title={`Dificultad ${nivel}`} aria-label={`Dificultad ${nivel}`}><IndicadorCarga nivel={nivel} enPunta /></span>}
                   </span>
                   <span className="ruleta-opcion-marca grid size-5 shrink-0 place-items-center rounded-full" aria-hidden="true">
@@ -187,6 +194,7 @@ export function VistaRuleta() {
   const reparto = repartirEnCuadrantes(tareas.filter((tarea) => !tarea.esEvento), listas, { listaId: null, periodo, dificultad, etiqueta });
   const opciones = CUADRANTES.flatMap(({ id }) => reparto[id]);
   const seleccion = new Set(opciones.filter(({ id }) => !excluidas.has(id)).map(({ id }) => id));
+  const presentes = new Set(tareas.filter(t => !t.esEvento && !t.eliminadaEn && t.estado === "pendiente").flatMap(t => t.etiquetas));
   function alternar(id: string) {
     setExcluidas((anterior) => {
       const siguiente = new Set(anterior);
@@ -197,13 +205,23 @@ export function VistaRuleta() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-4 pb-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 md:px-5 pt-4 pb-5">
       <header className="ruleta-filtros flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Ruleta Rusa</h1>
         <div className="flex flex-wrap items-stretch gap-2">
           <FiltrosTareas etiquetas={etiquetas} periodo={periodo} setPeriodo={setPeriodo} dificultad={dificultad} setDificultad={setDificultad} etiqueta={etiqueta} setEtiqueta={setEtiqueta} />
         </div>
       </header>
+      {presentes.size > 0 && <div role="group" aria-label="Etiquetas de la ruleta" className="flex flex-wrap gap-2">
+        {etiquetas.filter(e => presentes.has(e.nombre)).map(e =>
+          <button type="button" key={e.nombre} aria-pressed={etiqueta === e.nombre}
+            onClick={() => setEtiqueta(etiqueta === e.nombre ? null : e.nombre)}
+            className="flex max-w-full items-center gap-1 rounded-2xl px-3 py-1.5 text-xs font-semibold aria-pressed:ring-2 aria-pressed:ring-acento aria-pressed:ring-offset-1"
+            style={{ backgroundColor: e.color, color: textoSobre(e.color) }}>
+            {etiqueta === e.nombre && <Check size={14} aria-hidden />}
+            <span className="min-w-0 break-words">{e.nombreVisible}</span>
+          </button>)}
+      </div>}
       <Sorteo key={JSON.stringify(opciones.map(({ id }) => id))} opciones={opciones} seleccion={seleccion} alternar={alternar} etiquetas={etiquetas} />
     </div>
   );

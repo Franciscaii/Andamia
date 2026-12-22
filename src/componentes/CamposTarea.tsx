@@ -181,7 +181,7 @@ export function EditorSubtareas({ subtareas, alCambiar, nueva, setNueva }: {
                 role="checkbox"
                 aria-checked={hecha}
                 aria-label={`Completar subtarea: ${s.titulo}`}
-                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${hecha ? "border-acento bg-acento" : "border-tenue"}`}
+                className={`flex size-7 sm:size-4 shrink-0 items-center justify-center rounded border ${hecha ? "border-acento bg-acento" : "border-tenue"}`}
                 onClick={() => cambiar(s.id, { estado: hecha ? "pendiente" : "completada" })}
               >
                 {hecha && <Check size={11} strokeWidth={3} className="text-sobre-acento" />}
@@ -192,7 +192,7 @@ export function EditorSubtareas({ subtareas, alCambiar, nueva, setNueva }: {
                 value={s.titulo}
                 onChange={(e) => cambiar(s.id, { titulo: e.target.value })}
               />
-              <button type="button" aria-label={`Quitar subtarea: ${s.titulo}`} className="p-1 text-tenue hover:text-peligro" onClick={() => alCambiar(subtareas.filter((x) => x.id !== s.id))}>
+              <button type="button" aria-label={`Quitar subtarea: ${s.titulo}`} className="p-3 sm:p-1 text-tenue hover:text-peligro" onClick={() => alCambiar(subtareas.filter((x) => x.id !== s.id))}>
                 <X size={14} />
               </button>
             </li>
@@ -200,8 +200,8 @@ export function EditorSubtareas({ subtareas, alCambiar, nueva, setNueva }: {
         })}
       </ul>
       <div className="mt-1.5 flex items-center gap-2">
-        <input aria-label="Nueva subtarea" className={`${claseCampo} min-w-0 flex-1`} placeholder="Nueva subtarea" value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={alPulsar} />
-        <button type="button" aria-label="Añadir subtarea" disabled={!nueva.trim()} onClick={agregar} className="rounded-lg bg-acento p-2 text-sobre-acento disabled:opacity-40"><Plus size={16} /></button>
+        <input aria-label="Nueva subtarea" enterKeyHint="done" className={`${claseCampo} min-w-0 flex-1`} placeholder="Nueva subtarea" value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={alPulsar} />
+        <button type="button" aria-label="Añadir subtarea" disabled={!nueva.trim()} onClick={agregar} className="rounded-lg bg-acento p-3 sm:p-2 text-sobre-acento disabled:opacity-40"><Plus size={16} /></button>
       </div>
     </section>
   );

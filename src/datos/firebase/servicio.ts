@@ -1,4 +1,5 @@
 import { getApps, initializeApp } from "firebase/app";
+import { registerPlugin } from "@capacitor/core";
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
@@ -13,6 +14,7 @@ import {
   reauthenticateWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithCredential,
   signInWithPopup,
   signOut,
   type Auth,
@@ -100,8 +102,16 @@ export async function entrar(email: string, clave: string) {
   await signInWithEmailAndPassword(conectar().auth, email, clave);
 }
 
+const accesoGoogle = registerPlugin<{ entrar(): Promise<{ idToken: string }> }>("AccesoGoogle");
+
+async function credencialAndroid() {
+  const { idToken } = await accesoGoogle.entrar();
+  return GoogleAuthProvider.credential(idToken);
+}
+
 export async function entrarConGoogle() {
-  await signInWithPopup(conectar().auth, new GoogleAuthProvider());
+  if (esAppNativa()) await signInWithCredential(conectar().auth, await credencialAndroid());
+  else await signInWithPopup(conectar().auth, new GoogleAuthProvider());
 }
 
 export async function recuperarClave(email: string) {
@@ -187,6 +197,7 @@ export async function borrarCuenta(clave: string | null) {
   const u = auth.currentUser;
   if (!u) throw new Error("Sin sesión");
   if (clave !== null && u.email) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, clave));
+  else if (esAppNativa()) await reauthenticateWithCredential(u, await credencialAndroid());
   else await reauthenticateWithPopup(u, new GoogleAuthProvider());
   const colecciones = [...TABLAS.map((t) => COLECCIONES[t]), "settings"];
   for (const nombre of colecciones) {
@@ -216,6 +227,8 @@ export async function registrarDispositivoPush(uid: string): Promise<boolean> {
 }
 
 const MENSAJES: Record<string, string> = {
+  "google/interrumpido": "Google no completó el acceso en Android. Si ya elegiste una cuenta, comprueba la conexión y vuelve a intentarlo.",
+  "google/credencial": "Google no pudo validar el acceso. Revisa la cuenta del dispositivo y la configuración de la firma de Android en Firebase.",
   "auth/invalid-credential": "Correo o contraseña incorrectos.",
   "auth/wrong-password": "Correo o contraseña incorrectos.",
   "auth/user-not-found": "Correo o contraseña incorrectos.",

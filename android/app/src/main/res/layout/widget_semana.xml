@@ -180,6 +180,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_0"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"
@@ -215,6 +216,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_1"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"
@@ -250,6 +252,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_2"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"
@@ -285,6 +288,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_3"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"
@@ -320,6 +324,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_4"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"
@@ -355,6 +360,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_5"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"
@@ -390,6 +396,7 @@
 
             <TextView
                 android:id="@+id/semana_nom_6"
+                android:gravity="center"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_texto_tenue"

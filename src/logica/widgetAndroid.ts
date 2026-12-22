@@ -14,6 +14,7 @@ import type { AspectoWidget } from "./aspectoWidget";
 import { fechaDeTarea, fechaEnAgenda, tareaAtrasada } from "./fechas";
 import { irA } from "./ruta";
 import { contenidoDelDia, diasDeSemana, dificultadDe, nombreCortoDia, tituloDelDia } from "./semana";
+import { CAMBIO_CLIMA, climaWidget, refrescarClimaWidget } from "./climaSemana";
 
 /** Puente con el widget "Hoy" de Android (android/app/src/main/java/cl/andamia/app). */
 interface PluginWidget {
@@ -93,6 +94,7 @@ function filasDe(listas: Lista[], etiquetas: Etiqueta[], ahora: Date) {
         indole: t.etiquetas[0] ?? "",
         detalle: [hora(t), lista].filter(Boolean).join(" · "),
         atrasada: tareaAtrasada(t, ahora),
+        flexible: !t.esEvento && !t.fechaFija && Boolean(t.vence || t.rangoFlexible),
         hecha: t.estado === "completada",
         /** Importancia. */
         prioridad: NIVEL[t.prioridad] ?? 0,
@@ -117,6 +119,7 @@ interface Estado {
  * El widget muestra un solo día a la vez (como "Día" en la app) y se elige tocando la tira de días.
  */
 export function diasDeSemanaWidget(e: Estado, ahora: Date) {
+  const pronostico = climaWidget();
   const { evento, tarea } = filasDe(e.listas, e.etiquetas, ahora);
   // La semana pasada, esta y las 4 siguientes: el widget se mueve entre ellas con sus flechas.
   const lunes = addDays(diasDeSemana(ahora)[0], -7);
@@ -129,6 +132,7 @@ export function diasDeSemanaWidget(e: Estado, ahora: Date) {
     return {
       fecha,
       nombre: nombreCortoDia(dia),
+      ...pronostico[fecha],
       numero: dia.getDate(),
       mes: format(dia, "MMM yyyy", { locale: es }).replace(".", ""),
       hoy: isSameDay(dia, ahora),
@@ -754,6 +758,8 @@ export function abrirEnlace(url: string): void {
 }
 
 export async function iniciarWidgetAndroid(): Promise<void> {
+  window.addEventListener(CAMBIO_CLIMA, programarEnvio);
+  window.addEventListener("storage", programarEnvio);
   useTienda.subscribe((estado, previo) => {
     if (previo.cargando && !estado.cargando) void aplicarMarcadasEnWidget();
     if (
@@ -812,6 +818,7 @@ export async function sincronizarWidgetEnSegundoPlano(): Promise<void> {
     await iniciarCuenta();
     const usuario = useCuenta.getState().usuario;
     if (usuario) {
+      await refrescarClimaWidget();
       await conColaExclusiva(async () => {
         await useTienda.getState().cargar();
         await aplicarAhora({

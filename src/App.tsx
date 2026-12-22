@@ -54,7 +54,7 @@ function Vista({ ruta }: { ruta: ReturnType<typeof useRuta> }) {
       ) : ruta.seccion.tipo === "matriz" ? (
         esAppNativa() ? <VistaSemana tareaAbierta={ruta.tareaId} /> : <VistaMatriz tareaAbierta={ruta.tareaId} />
       ) : ruta.seccion.tipo === "ruleta" ? (
-        puenteEscritorio() ? <VistaRuleta /> : <VistaSemana tareaAbierta={null} />
+        (puenteEscritorio() || esAppNativa()) ? <VistaRuleta /> : <VistaSemana tareaAbierta={null} />
       ) : ruta.seccion.tipo === "planificador" ? (
         puenteEscritorio() ? <VistaPlanificador /> : <VistaSemana tareaAbierta={null} />
       ) : ruta.seccion.tipo === "habitos" ? (

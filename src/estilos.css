@@ -320,6 +320,20 @@ html.modo-widget body {
   }
 .semana-agenda .semana-avance h2 { flex: 0 0 auto; font-size: .91rem; }
 .semana-agenda .semana-avance h2 svg { display: none; }
+.semana-movil .semana-avance > button {
+  padding-inline: .35rem;
+  font-size: .8rem;
+  min-height: 34px;
+}
+.semana-movil .semana-avance { gap: .32rem; padding-inline: .45rem; }
+.semana-movil .semana-avance h2 { font-size: .81rem; }
+.semana-movil .semana-avance h2[data-hoy] { font-size: calc(.81rem + 1px); }
+.semana-movil .semana-avance > button { gap: .18rem; }
+.semana-movil .semana-avance > button [role="img"] svg { width: 19px; height: 19px; }
+@media (max-width: 340px) {
+  .semana-movil .semana-avance h2 { flex: 0 0 4rem; line-height: 1.1; }
+}
+.semana-movil .semana-avance [data-testid="progreso-dia"] { gap: 0; }
 .semana-agenda [data-testid="progreso-dia"] { position: relative; flex: 1; margin: 0; }
 .semana-agenda [role="progressbar"] { height: 1.18rem; }
 .semana-agenda .semana-avance-relleno { position: relative; }

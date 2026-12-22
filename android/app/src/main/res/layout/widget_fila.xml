@@ -135,6 +135,15 @@
         android:orientation="horizontal">
 
         <ImageView
+            android:id="@+id/fila_flexible"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="4dp"
+            android:contentDescription="Fecha flexible"
+            android:src="@drawable/fecha_flexible"
+            android:visibility="gone" />
+
+        <ImageView
             android:id="@+id/fila_atrasada_semana"
             android:layout_width="25dp"
             android:layout_height="24dp"

@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Puente con el widget "Hoy" de la pantalla de inicio.
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(AccesoGooglePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

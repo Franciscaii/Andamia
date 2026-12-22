@@ -222,12 +222,9 @@ function FormularioAcceso() {
           {modo === "entrar" ? "Iniciar sesión" : "Crear cuenta"}
         </button>
       </form>
-      {/* En la app de Android no hay ventanas emergentes para entrar con Google. */}
-      {!esAppNativa() && (
-        <button type="button" className={`${claseBoton} mt-2 w-full`} disabled={ocupada} onClick={() => void entrarConGoogle()}>
-          Continuar con Google
-        </button>
-      )}
+      <button type="button" className={`${claseBoton} mt-2 w-full`} disabled={ocupada} onClick={() => void entrarConGoogle()}>
+        Continuar con Google
+      </button>
       <div className="mt-3 flex justify-between text-xs">
         <button type="button" className="text-acento hover:underline" onClick={cambiarModo}>
           {modo === "entrar" ? "Crear una cuenta nueva" : "Ya tengo una cuenta"}

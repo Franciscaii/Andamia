@@ -42,7 +42,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
         String id = "";
         String titulo = "";
         String detalle = "";
-        boolean atrasada;
+        boolean atrasada, flexible;
         boolean hecha;
         boolean puedeSubir;
         boolean puedeBajar;
@@ -67,6 +67,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
     private final List<Fila> filas = new ArrayList<>();
     private int hechas;
     private int total;
+    private String temperaturas = "";
     private String fechaDia = "";
     private boolean diaEsHoy = true;
 
@@ -100,6 +101,8 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                 datos = WidgetSemana.dia(contexto, idWidget, datos);
                 if (datos == null) return;
                 deOtroDia = false;
+                temperaturas = datos.optString("temperaturas");
+                if (!temperaturas.isEmpty()) temperaturas = datos.optString("iconoClima") + " " + temperaturas;
             }
             fechaDia = datos.optString("fecha");
             diaEsHoy = hoy.equals(fechaDia);
@@ -175,6 +178,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
                     f.atrasada = !hecha && (t.optBoolean("atrasada") || deOtroDia);
                     f.prioridad = t.optInt("prioridad");
                     f.dificultad = t.optInt("dificultad");
+                    f.flexible = t.optBoolean("flexible");
                     f.etiqueta = t.optString("etiqueta");
                     f.colorEtiqueta = t.optString("colorEtiqueta");
                     deTareas.add(f);
@@ -415,15 +419,20 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
 
     private RemoteViews filaProgreso() {
         RemoteViews vista = new RemoteViews(contexto.getPackageName(), semana ? R.layout.widget_progreso_semana : R.layout.widget_progreso);
-        TemaWidget.letra(vista, R.id.progreso_titulo, 13);
+        TemaWidget.letra(vista, R.id.progreso_titulo, (semana && !temperaturas.isEmpty() ? 12 : 13) + (semana && diaEsHoy ? 1 : 0));
         int porcentaje = total == 0 ? 0 : Math.round(hechas * 100f / total);
         String titulo = Tr.t(contexto, semana ? (diaEsHoy ? "Tareas de Hoy" : "Tareas del día") : "Tareas hoy");
         int texto = color(contexto, R.color.widget_texto);
         vista.setTextColor(R.id.progreso_titulo, texto);
+        if (semana && diaEsHoy && !temperaturas.isEmpty()) titulo = Tr.t(contexto, "Tareas hoy");
         vista.setTextViewText(R.id.progreso_titulo, titulo);
         if (semana) {
             int ancho = AppWidgetManager.getInstance(contexto).getAppWidgetOptions(idWidget)
                     .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+            vista.setViewVisibility(R.id.progreso_clima, temperaturas.isEmpty() ? View.GONE : View.VISIBLE);
+            vista.setTextViewText(R.id.progreso_clima, temperaturas);
+            vista.setTextColor(R.id.progreso_clima, texto);
+            if (!temperaturas.isEmpty()) ancho -= 70;
             vista.setImageViewBitmap(R.id.progreso_grafico, Dibujos.progresoSemana(contexto, ancho, titulo, porcentaje));
             vista.setContentDescription(R.id.progreso_grafico, porcentaje + "%");
             TemaWidget.tenirFondo(vista, R.id.progreso_panel, mezcla(texto, 12, color(contexto, R.color.widget_fondo)));
@@ -480,6 +489,7 @@ class FabricaListaHoy implements RemoteViewsService.RemoteViewsFactory {
             vista.setImageViewBitmap(R.id.fila_nivel_semana, Dibujos.insigniaNivel(contexto, f.dificultad, activo));
             vista.setContentDescription(R.id.fila_nivel_semana, dificultad);
         }
+        vista.setViewVisibility(R.id.fila_flexible, semana && f.flexible ? View.VISIBLE : View.GONE);
         vista.setViewVisibility(R.id.fila_atrasada_semana, semana && f.atrasada ? View.VISIBLE : View.GONE);
         vista.setContentDescription(R.id.fila_atrasada_semana, Tr.t(contexto, "Atrasada"));
         TemaWidget.tenirFondo(vista, R.id.fila_importancia, colorNivel(contexto, f.dificultad));
