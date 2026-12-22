@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
-import { Brain, Check, Flag, X, type LucideIcon } from "lucide-react";
+import { Brain, Check, Plus, X, type LucideIcon } from "lucide-react";
 import { useTienda } from "../datos/tienda";
 import { nuevoId } from "../logica/texto";
 import { COLORES_ETIQUETA, PRIORIDADES, type Prioridad, type Subtarea } from "../modelos/tipos";
@@ -16,7 +16,6 @@ import { PanelColor } from "./PanelColor";
 export const claseTituloCampo = "mb-1 text-xs font-semibold tracking-wide text-tenue uppercase";
 
 /** Ícono de cada nivel: bandera para la importancia, cerebro para la dificultad. */
-export const ICONO_IMPORTANCIA: LucideIcon = Flag;
 export const ICONO_DIFICULTAD: LucideIcon = Brain;
 
 export function IndicadorCarga({ nivel, enPunta = false }: { nivel: Prioridad; enPunta?: boolean }) {
@@ -33,11 +32,11 @@ export function IndicadorCarga({ nivel, enPunta = false }: { nivel: Prioridad; e
 }
 
 /** Alta, media, baja o ninguna, con el color de la semana (rojo, amarillo, azul). */
-export function SelectorNivel({ titulo, ayuda, valor, alElegir, icono: Icono = ICONO_IMPORTANCIA, etiquetasEnPunta = false }: { titulo: string; ayuda: string; valor: Prioridad; alElegir: (v: Prioridad) => void; icono?: LucideIcon; etiquetasEnPunta?: boolean }) {
+export function SelectorNivel({ titulo, valor, alElegir, etiquetasEnPunta = false }: { titulo: string; valor: Prioridad; alElegir: (v: Prioridad) => void; etiquetasEnPunta?: boolean }) {
   return (
     <section role="group" aria-label={titulo}>
       <h3 className={claseTituloCampo}>
-        {titulo} <span className="font-normal normal-case tracking-normal">· {ayuda}</span>
+        {titulo}
       </h3>
       <div className="flex gap-1">
         {PRIORIDADES.map((p) => (
@@ -52,7 +51,10 @@ export function SelectorNivel({ titulo, ayuda, valor, alElegir, icono: Icono = I
           >
             {etiquetasEnPunta ? <IndicadorCarga nivel={p.valor} enPunta /> : (
               <>
-                <Icono size={12} style={{ color: COLOR_NIVEL[p.valor] }} />
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" style={{ color: COLOR_NIVEL[p.valor] }}>
+                  <rect x="1" y="1" width="1.5" height="10" />
+                  <rect x="2.5" y="1" width="8.5" height="7" />
+                </svg>
                 {p.nombre}
               </>
             )}
@@ -60,6 +62,40 @@ export function SelectorNivel({ titulo, ayuda, valor, alElegir, icono: Icono = I
         ))}
       </div>
     </section>
+  );
+}
+
+export function CampoDuracion({ minutos, alCambiar }: { minutos: number | null; alCambiar: (minutos: number | null) => void }) {
+  const [unidad, setUnidad] = useState(minutos === null || (minutos >= 60 && minutos % 15 === 0) ? "horas" : "minutos");
+  const [cantidad, setCantidad] = useState(minutos === null ? "" : String(unidad === "horas" ? minutos / 60 : minutos));
+
+  return (
+    <fieldset className="min-w-0">
+      <legend className={claseTituloCampo}>Tiempo estimado</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(7rem,auto)] gap-2">
+        <input type="number" min={unidad === "horas" ? 0.01 : 1} step={unidad === "horas" ? "any" : 1}
+          aria-label="Tiempo estimado" placeholder="Sin duración" value={cantidad} className={claseCampo}
+          onChange={(evento) => {
+            const valor = evento.target.value;
+            setCantidad(valor);
+            if (!valor) {
+              alCambiar(null);
+              return;
+            }
+            const total = Math.round(Number(valor) * (unidad === "horas" ? 60 : 1));
+            if (evento.target.validity.valid && Number.isSafeInteger(total) && total > 0) alCambiar(total);
+          }} />
+        <select aria-label="Unidad de tiempo" value={unidad} className={claseCampo}
+          onChange={(evento) => {
+            const nuevaUnidad = evento.target.value;
+            setUnidad(nuevaUnidad);
+            setCantidad(minutos === null ? "" : String(nuevaUnidad === "horas" ? Math.round(minutos / 60 * 10000) / 10000 : minutos));
+          }}>
+          <option value="minutos">Minutos</option>
+          <option value="horas">Horas</option>
+        </select>
+      </div>
+    </fieldset>
   );
 }
 
@@ -102,22 +138,34 @@ export function CampoNotas({ valor, alCambiar }: { valor: string; alCambiar: (v:
   return (
     <label className="block text-xs text-tenue">
       <span className={`${claseTituloCampo} block`}>Notas</span>
-      <textarea aria-label="Notas" rows={4} className={`${claseCampo} resize-y`} placeholder="Escribe aquí tus notas" value={valor} onChange={(e) => alCambiar(e.target.value)} />
+      <textarea aria-label="Notas" rows={2} className={`${claseCampo} resize-y`} placeholder="Escribe aquí tus notas" value={valor} onChange={(e) => alCambiar(e.target.value)} />
     </label>
   );
 }
 
-export function EditorSubtareas({ subtareas, alCambiar }: { subtareas: Subtarea[]; alCambiar: (s: Subtarea[]) => void }) {
-  const [nueva, setNueva] = useState("");
+export function conNuevaSubtarea(subtareas: Subtarea[], texto: string): Subtarea[] {
+  const titulo = texto.trim();
+  return titulo ? [...subtareas, { id: nuevoId(), titulo, estado: "pendiente", orden: subtareas.length }] : subtareas;
+}
+
+export function EditorSubtareas({ subtareas, alCambiar, nueva, setNueva }: {
+  subtareas: Subtarea[];
+  alCambiar: (s: Subtarea[]) => void;
+  nueva: string;
+  setNueva: (texto: string) => void;
+}) {
   const cambiar = (id: string, cambios: Partial<Subtarea>) => alCambiar(subtareas.map((s) => (s.id === id ? { ...s, ...cambios } : s)));
 
-  // Enter añade la subtarea sin enviar el formulario que la contiene.
-  const alPulsar = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
+  const agregar = () => {
     if (!nueva.trim()) return;
-    alCambiar([...subtareas, { id: nuevoId(), titulo: nueva.trim(), estado: "pendiente", orden: subtareas.length }]);
+    alCambiar(conNuevaSubtarea(subtareas, nueva));
     setNueva("");
+  };
+  const alPulsar = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    agregar();
   };
 
   return (
@@ -144,14 +192,17 @@ export function EditorSubtareas({ subtareas, alCambiar }: { subtareas: Subtarea[
                 value={s.titulo}
                 onChange={(e) => cambiar(s.id, { titulo: e.target.value })}
               />
-              <button type="button" aria-label={`Quitar subtarea: ${s.titulo}`} className="text-tenue opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => alCambiar(subtareas.filter((x) => x.id !== s.id))}>
+              <button type="button" aria-label={`Quitar subtarea: ${s.titulo}`} className="p-1 text-tenue hover:text-peligro" onClick={() => alCambiar(subtareas.filter((x) => x.id !== s.id))}>
                 <X size={14} />
               </button>
             </li>
           );
         })}
       </ul>
-      <input aria-label="Nueva subtarea" className={`${claseCampo} mt-1.5`} placeholder="Añadir subtarea y pulsar Enter" value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={alPulsar} />
+      <div className="mt-1.5 flex items-center gap-2">
+        <input aria-label="Nueva subtarea" className={`${claseCampo} min-w-0 flex-1`} placeholder="Nueva subtarea" value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={alPulsar} />
+        <button type="button" aria-label="Añadir subtarea" disabled={!nueva.trim()} onClick={agregar} className="rounded-lg bg-acento p-2 text-sobre-acento disabled:opacity-40"><Plus size={16} /></button>
+      </div>
     </section>
   );
 }

@@ -3,6 +3,7 @@
 // siempre visible, modo escritorio (tipo widget), widgets sueltos en el escritorio
 // (Semana, Calendario, Matriz, Estadística Tareas y Estadística Hábitos) y abrir al iniciar Windows.
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, nativeImage, screen, session, net } = require("electron");
+const { registrarPlanificador } = require("./planificador.cjs");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
@@ -238,7 +239,7 @@ function aplicarModo(modo, { guardar = true } = {}) {
 const WIDGETS = [
   { id: "semana", nombre: "Semana", ancho: 1040, alto: 620 },
   { id: "calendario", nombre: "Calendario", ancho: 520, alto: 520 },
-  { id: "matriz", nombre: "Matriz", ancho: 560, alto: 560 },
+  { id: "matriz", nombre: "Tablero de prioridades", ancho: 560, alto: 560 },
   { id: "estadistica-tareas", nombre: "Estadística Tareas", ancho: 380, alto: 560 },
   { id: "estadistica-habitos", nombre: "Estadística Hábitos", ancho: 380, alto: 560 },
 ];
@@ -439,6 +440,14 @@ function abreAlIniciar() {
 // ---------- Apartado "Widgets" de la ventana principal ----------
 const idsWidgetsAbiertos = () => [...ventanasWidget.keys()];
 const desdeVentanaPrincipal = (evento) => ventana && !ventana.isDestroyed() && evento.sender === ventana.webContents;
+registrarPlanificador({
+  app, ipcMain,
+  autorizado: (evento) => {
+    if (!desdeVentanaPrincipal(evento) || !evento.senderFrame || evento.senderFrame !== evento.sender.mainFrame) return false;
+    const url = new URL(evento.senderFrame.url);
+    return url.origin === ORIGEN && /^#\/planificador(?:\/|$)/.test(url.hash);
+  },
+});
 ipcMain.handle("widgets-abiertos", (evento) => (desdeVentanaPrincipal(evento) ? idsWidgetsAbiertos() : []));
 ipcMain.on("widget-abrir", (evento, id) => {
   if (desdeVentanaPrincipal(evento) && WIDGETS.some((w) => w.id === id)) abrirWidget(id);

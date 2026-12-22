@@ -42,6 +42,12 @@ export interface Tarea {
   prioridad: Prioridad;
   /** Dificultad: tiempo y esfuerzo intelectual. Las tareas antiguas no la tienen. */
   dificultad?: Prioridad;
+  /** Tiempo que la persona quiere dedicar a la tarea. */
+  duracionMinutos?: number | null;
+  /** Fecha obligatoria para ejecutar la tarea. Las tareas antiguas son flexibles. */
+  fechaFija?: boolean;
+  /** Ventana inclusiva para realizar una tarea flexible (AAAA-MM-DD). */
+  rangoFlexible?: { inicio: string; fin: string } | null;
   /** Un evento se muestra en la barra morada de la semana: sin casilla y sin contar en el progreso. */
   esEvento?: boolean;
   /** Color elegido para un evento; sin él, el morado de siempre. */

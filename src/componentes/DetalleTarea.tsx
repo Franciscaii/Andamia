@@ -8,7 +8,8 @@ import { construirRegla, describirRegla, INICIALES_DIA, leerRegla, NOMBRES_DIA, 
 import { irA, type Seccion } from "../logica/ruta";
 import { nuevoId } from "../logica/texto";
 import { LISTA_BANDEJA, type Tarea } from "../modelos/tipos";
-import { CampoNotas, claseTituloCampo, EditorSubtareas, SelectorColorEvento, SelectorIndole, SelectorNivel } from "./CamposTarea";
+import { CampoDuracion, CampoNotas, claseTituloCampo, conNuevaSubtarea, EditorSubtareas, SelectorColorEvento, SelectorIndole, SelectorNivel } from "./CamposTarea";
+import { SelectorFechaFlexible } from "./CalendarioRangoTarea";
 import { claseBoton, claseBotonPrincipal, claseCampo } from "./Modal";
 
 const UNIDADES: { valor: Frecuencia; nombre: string }[] = [
@@ -206,11 +207,12 @@ export function FondoDetalle({ alCerrar, children }: { alCerrar: () => void; chi
 }
 
 /** Lo que se edita en el detalle y que Cancelar devuelve a como estaba. */
-const CAMPOS_EDITABLES = ["titulo", "descripcion", "prioridad", "dificultad", "esEvento", "colorEvento", "vence", "todoElDia", "etiquetas", "subtareas", "repeticion", "repetirDesde", "recordatorios", "listaId", "columnaId"] as const;
+const CAMPOS_EDITABLES = ["titulo", "descripcion", "prioridad", "dificultad", "duracionMinutos", "fechaFija", "rangoFlexible", "esEvento", "colorEvento", "vence", "todoElDia", "etiquetas", "subtareas", "repeticion", "repetirDesde", "recordatorios", "listaId", "columnaId"] as const;
 
 export function DetalleTarea({ tareaId, seccion }: { tareaId: string; seccion: Seccion }) {
   const tarea = useTienda((s) => s.tareas.find((t) => t.id === tareaId));
   // Cómo estaba la tarea al abrir el detalle: Cancelar vuelve a eso.
+  const [nueva, setNueva] = useState("");
   const original = useRef<Tarea | undefined>(undefined);
   if (!original.current && tarea) original.current = tarea;
   const listas = useTienda((s) => s.listas);
@@ -224,7 +226,10 @@ export function DetalleTarea({ tareaId, seccion }: { tareaId: string; seccion: S
     const antes = original.current;
     if (antes && tarea) {
       const cambios: Record<string, unknown> = {};
-      for (const campo of CAMPOS_EDITABLES) if (JSON.stringify(antes[campo]) !== JSON.stringify(tarea[campo])) cambios[campo] = antes[campo];
+      for (const campo of CAMPOS_EDITABLES) {
+        if (JSON.stringify(antes[campo]) === JSON.stringify(tarea[campo])) continue;
+        cambios[campo] = campo === "duracionMinutos" || campo === "rangoFlexible" ? antes[campo] ?? null : campo === "fechaFija" ? antes[campo] ?? false : antes[campo];
+      }
       if (Object.keys(cambios).length > 0) actualizarTarea(tarea.id, cambios as Partial<Tarea>);
     }
     cerrar();
@@ -249,98 +254,116 @@ export function DetalleTarea({ tareaId, seccion }: { tareaId: string; seccion: S
   const enPapelera = tarea.eliminadaEn !== null;
   const fecha = aFechaInput(tarea);
   const hora = aHoraInput(tarea);
+  const vertical = !tarea.esEvento;
 
   return envolver(
-    <aside aria-label="Detalle de la tarea" className={clasePanel}>
-      <div className="sin-barra min-h-0 flex-1 overflow-y-auto p-5">
-        <fieldset disabled={enPapelera} className="min-w-0 space-y-4">
-          <input
-            aria-label="Título"
-            className="w-full bg-transparent text-lg font-semibold outline-none"
-            placeholder="Sin título"
-            value={tarea.titulo}
-            onChange={(e) => actualizarTarea(tarea.id, { titulo: e.target.value })}
-          />
-
-          <section className={opcionesAvanzadas ? "grid grid-cols-2 gap-2" : ""}>
+    <aside aria-label="Detalle de la tarea" className={`${clasePanel} formulario-acento-pc ${vertical ? "formulario-tarea-vertical" : ""}`}>
+      <div className={`sin-barra min-h-0 flex-1 overflow-y-auto ${vertical ? "formulario-tarea-cuerpo p-4" : "p-5"}`}>
+        {!tarea.esEvento && <h2 className={`text-xl font-semibold ${vertical ? "mb-2" : "mb-4"}`}>Detalle de Tarea</h2>}
+        <fieldset disabled={enPapelera} className={`min-w-0 ${vertical ? "formulario-tarea-campos space-y-1" : "space-y-4"}`}>
+          <div className={`min-w-0 ${vertical ? "space-y-1" : "space-y-3"}`}>
             <label className="block text-xs text-tenue">
-              <span className={`${claseTituloCampo} block`}>Fecha</span>
+              <span className={`${claseTituloCampo} block`}>{tarea.esEvento ? "Título" : "Nombre"}</span>
               <input
-                type="date"
-                aria-label="Fecha"
                 className={claseCampo}
-                value={fecha}
-                required
-                onChange={(e) => {
-                  // Toda tarea debe tener fecha: borrarla no hace nada.
-                  if (!e.target.value) return;
-                  actualizarTarea(tarea.id, componerVence(e.target.value, hora));
-                }}
+                placeholder="Sin título"
+                value={tarea.titulo}
+                onChange={(e) => actualizarTarea(tarea.id, { titulo: e.target.value })}
               />
             </label>
+
+            <section className={opcionesAvanzadas ? "grid grid-cols-2 gap-2" : ""}>
+              <label className="block text-xs text-tenue">
+                <span className={`${claseTituloCampo} block`}>Fecha</span>
+                <input
+                  type="date"
+                  aria-label="Fecha"
+                  className={claseCampo}
+                  value={fecha}
+                  required
+                  onChange={(e) => {
+                    // Toda tarea debe tener fecha: borrarla no hace nada.
+                    if (!e.target.value) return;
+                    actualizarTarea(tarea.id, componerVence(e.target.value, hora));
+                  }}
+                />
+              </label>
+              {opcionesAvanzadas && (
+                <label className="text-xs text-tenue">
+                  Hora
+                  <input type="time" disabled={!fecha} className={`${claseCampo} mt-1 disabled:opacity-50`} value={hora} onChange={(e) => actualizarTarea(tarea.id, componerVence(fecha, e.target.value))} />
+                </label>
+              )}
+            </section>
+            {!tarea.esEvento && (
+              <SelectorFechaFlexible fecha={fecha} fija={tarea.fechaFija === true} rango={tarea.rangoFlexible}
+                alCambiar={(fechaFija) => {
+                  if (fechaFija !== (tarea.fechaFija === true)) {
+                    actualizarTarea(tarea.id, fechaFija ? { fechaFija, rangoFlexible: null } : { fechaFija });
+                  }
+                }}
+                alRango={(rangoFlexible) => actualizarTarea(tarea.id, { fechaFija: false, rangoFlexible })} />
+            )}
+
+            {opcionesAvanzadas && <EditorRepeticion tarea={tarea} />}
+            {recordatoriosActivos && <EditorRecordatorios tarea={tarea} />}
+
             {opcionesAvanzadas && (
-              <label className="text-xs text-tenue">
-                Hora
-                <input type="time" disabled={!fecha} className={`${claseCampo} mt-1 disabled:opacity-50`} value={hora} onChange={(e) => actualizarTarea(tarea.id, componerVence(fecha, e.target.value))} />
+              <section>
+                <h3 className="mb-1 text-xs font-semibold tracking-wide text-tenue uppercase">Tipo</h3>
+                <div className="flex gap-1">
+                  {[
+                    { valor: false, nombre: "Tarea" },
+                    { valor: true, nombre: "Evento" },
+                  ].map((o) => (
+                    <button
+                      key={o.nombre}
+                      type="button"
+                      aria-pressed={(tarea.esEvento ?? false) === o.valor}
+                      onClick={() => actualizarTarea(tarea.id, { esEvento: o.valor })}
+                      className={`flex flex-1 items-center justify-center rounded-md border px-1.5 py-1 text-xs ${(tarea.esEvento ?? false) === o.valor ? "border-acento bg-acento-suave font-medium" : "border-borde hover:bg-suave"}`}
+                    >
+                      {o.nombre}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {tarea.esEvento && <SelectorColorEvento valor={tarea.colorEvento ?? null} alElegir={(colorEvento) => actualizarTarea(tarea.id, { colorEvento })} />}
+          </div>
+          <div className={`min-w-0 ${vertical ? "space-y-1" : "space-y-3"}`}>
+
+            {!tarea.esEvento && (
+              <>
+                <SelectorNivel titulo="Prioridad" valor={tarea.prioridad} alElegir={(prioridad) => actualizarTarea(tarea.id, { prioridad })} />
+                <SelectorNivel titulo="Carga cognitiva" etiquetasEnPunta valor={tarea.dificultad ?? "ninguna"} alElegir={(dificultad) => actualizarTarea(tarea.id, { dificultad })} />
+                <CampoDuracion key={tarea.id} minutos={tarea.duracionMinutos ?? null} alCambiar={(duracionMinutos) => actualizarTarea(tarea.id, { duracionMinutos })} />
+              </>
+            )}
+
+            <SelectorIndole
+              valor={tarea.etiquetas[0] ?? null}
+              alElegir={(clave) => actualizarTarea(tarea.id, { etiquetas: clave ? [clave, ...tarea.etiquetas.slice(1).filter((x) => x !== clave)] : tarea.etiquetas.slice(1) })}
+            />
+
+            {(listasActivas || listas.length > 0) && (
+              <label className="block text-xs text-tenue">
+                Lista
+                <select aria-label="Lista" className={`${claseCampo} mt-1`} value={tarea.listaId} onChange={(e) => actualizarTarea(tarea.id, { listaId: e.target.value, columnaId: null })}>
+                  <option value={LISTA_BANDEJA}>Bandeja de entrada</option>
+                  {listas.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.nombre}
+                    </option>
+                  ))}
+                </select>
               </label>
             )}
-          </section>
 
-          {opcionesAvanzadas && <EditorRepeticion tarea={tarea} />}
-          {recordatoriosActivos && <EditorRecordatorios tarea={tarea} />}
-
-          {opcionesAvanzadas && (
-            <section>
-              <h3 className="mb-1 text-xs font-semibold tracking-wide text-tenue uppercase">Tipo</h3>
-              <div className="flex gap-1">
-                {[
-                  { valor: false, nombre: "Tarea" },
-                  { valor: true, nombre: "Evento" },
-                ].map((o) => (
-                  <button
-                    key={o.nombre}
-                    type="button"
-                    aria-pressed={(tarea.esEvento ?? false) === o.valor}
-                    onClick={() => actualizarTarea(tarea.id, { esEvento: o.valor })}
-                    className={`flex flex-1 items-center justify-center rounded-md border px-1.5 py-1 text-xs ${(tarea.esEvento ?? false) === o.valor ? "border-acento bg-acento-suave font-medium" : "border-borde hover:bg-suave"}`}
-                  >
-                    {o.nombre}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {tarea.esEvento && <SelectorColorEvento valor={tarea.colorEvento ?? null} alElegir={(colorEvento) => actualizarTarea(tarea.id, { colorEvento })} />}
-
-          {!tarea.esEvento && (
-            <>
-              <SelectorNivel titulo="Importancia" ayuda="Urgencia y valor" valor={tarea.prioridad} alElegir={(prioridad) => actualizarTarea(tarea.id, { prioridad })} />
-              <SelectorNivel titulo="Dificultad" ayuda="Tiempo y esfuerzo intelectual" etiquetasEnPunta valor={tarea.dificultad ?? "ninguna"} alElegir={(dificultad) => actualizarTarea(tarea.id, { dificultad })} />
-            </>
-          )}
-
-          <SelectorIndole
-            valor={tarea.etiquetas[0] ?? null}
-            alElegir={(clave) => actualizarTarea(tarea.id, { etiquetas: clave ? [clave, ...tarea.etiquetas.slice(1).filter((x) => x !== clave)] : tarea.etiquetas.slice(1) })}
-          />
-
-          {(listasActivas || listas.length > 0) && (
-            <label className="block text-xs text-tenue">
-              Lista
-              <select aria-label="Lista" className={`${claseCampo} mt-1`} value={tarea.listaId} onChange={(e) => actualizarTarea(tarea.id, { listaId: e.target.value, columnaId: null })}>
-                <option value={LISTA_BANDEJA}>Bandeja de entrada</option>
-                {listas.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          <CampoNotas valor={tarea.descripcion} alCambiar={(descripcion) => actualizarTarea(tarea.id, { descripcion })} />
-          <EditorSubtareas subtareas={tarea.subtareas} alCambiar={(subtareas) => actualizarTarea(tarea.id, { subtareas })} />
+            <CampoNotas valor={tarea.descripcion} alCambiar={(descripcion) => actualizarTarea(tarea.id, { descripcion })} />
+            <EditorSubtareas nueva={nueva} setNueva={setNueva} subtareas={tarea.subtareas} alCambiar={(subtareas) => actualizarTarea(tarea.id, { subtareas })} />
+          </div>
         </fieldset>
       </div>
 
@@ -369,7 +392,10 @@ export function DetalleTarea({ tareaId, seccion }: { tareaId: string; seccion: S
           <button type="button" className={claseBoton} onClick={cancelar}>
             Cancelar
           </button>
-          <button type="button" className={claseBotonPrincipal} onClick={cerrar}>
+          <button type="button" className={claseBotonPrincipal} onClick={() => {
+            if (nueva.trim()) actualizarTarea(tarea.id, { subtareas: conNuevaSubtarea(tarea.subtareas, nueva) });
+            cerrar();
+          }}>
             Guardar
           </button>
         </div>

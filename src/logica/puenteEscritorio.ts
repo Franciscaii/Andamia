@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
+import type { ConsultaPlan, RespuestaPlan } from "./planificador";
 
 /** Lo que la app de PC le da a la ventana principal (ver escritorio/precarga-principal.cjs). */
 export interface PuenteEscritorio {
+  planificador?: {
+    estado: () => Promise<boolean>;
+    generar: (consulta: ConsultaPlan) => Promise<RespuestaPlan>;
+  };
   widgetsAbiertos: () => Promise<string[]>;
   abrirWidget: (id: string) => void;
   cerrarWidget: (id: string) => void;

@@ -1,6 +1,7 @@
 import { addDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, isSameDay, parseISO, set, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import type { Tarea } from "../modelos/tipos";
 import { ocurrenciasEnRango } from "./repeticion";
+import { fechaEnAgenda } from "./fechas";
 
 const SEMANA = { weekStartsOn: 1 as const };
 
@@ -23,16 +24,18 @@ export interface EntradaCalendario {
   clave: string;
 }
 
-export function entradasEnRango(tareas: Tarea[], desde: Date, hasta: Date): EntradaCalendario[] {
+export function entradasEnRango(tareas: Tarea[], desde: Date, hasta: Date, ahora = new Date()): EntradaCalendario[] {
   const inicio = startOfDay(desde);
   const fin = endOfDay(hasta);
   const entradas: EntradaCalendario[] = [];
   for (const tarea of tareas) {
     if (tarea.eliminadaEn !== null || !tarea.vence) continue;
-    const fecha = parseISO(tarea.vence);
+    const fecha = fechaEnAgenda(tarea, ahora);
+    if (!fecha) continue;
     if (fecha >= inicio && fecha <= fin) entradas.push({ tarea, fecha, esOcurrencia: false, clave: tarea.id });
     if (tarea.repeticion && tarea.estado === "pendiente") {
-      for (const o of ocurrenciasEnRango(tarea.repeticion, fecha, inicio, fin)) {
+      for (const o of ocurrenciasEnRango(tarea.repeticion, parseISO(tarea.vence), inicio, fin)) {
+        if (isSameDay(o, fecha)) continue;
         entradas.push({ tarea, fecha: o, esOcurrencia: true, clave: `${tarea.id}@${o.toISOString()}` });
       }
     }

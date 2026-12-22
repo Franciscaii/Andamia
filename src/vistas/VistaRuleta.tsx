@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronRight, Star } from "lucide-react";
+import { Check, ChevronRight, Star } from "lucide-react";
 import { IndicadorCarga } from "../componentes/CamposTarea";
 import { FiltrosTareas } from "../componentes/FiltrosTareas";
 import { useTienda } from "../datos/tienda";
@@ -127,36 +127,45 @@ function Sorteo({ opciones, seleccion, alternar, etiquetas }: {
           {girando ? "Girando…" : "Girar"}
         </button>
       </div>
-      <section aria-labelledby="ruleta-opciones" className="ruleta-panel flex min-h-0 min-w-0 flex-col gap-2.5 self-start rounded-xl border p-3 sm:p-4 md:col-start-2 md:row-start-2">
-        <header className="flex items-center justify-between gap-2">
-          <h2 id="ruleta-opciones" className="text-sm font-semibold">Opciones en la ruleta</h2>
-          <span className="shrink-0 text-xs text-tenue">{tareas.length} {tareas.length === 1 ? "opción" : "opciones"}</span>
+      <section aria-labelledby="ruleta-opciones" className="ruleta-panel flex min-h-0 min-w-0 flex-col gap-3 self-start rounded-2xl border p-4 sm:p-5 md:col-start-2 md:row-start-2">
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <div>
+            <h2 id="ruleta-opciones" className="text-base font-bold">Opciones en la ruleta</h2>
+            {opciones.length > 0 && <p className="mt-1 text-xs text-tenue">Pulsa una tarea para incluirla o quitarla.</p>}
+          </div>
+          <span className="ruleta-contador shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums" aria-live="polite">
+            {tareas.length} {tareas.length === 1 ? "seleccionada" : "seleccionadas"}
+          </span>
         </header>
         {!opciones.length && <p className="text-sm text-tenue">No hay tareas pendientes con estos filtros.</p>}
-        {opciones.length > 0 && !tareas.length && <p className="text-sm text-tenue">Selecciona las tareas que quieres incluir en la ruleta.</p>}
         <ul className="min-h-0 space-y-1.5 overflow-y-auto ruleta-opciones">
           {opciones.map((tarea) => {
             const nivel = dificultadDe(tarea);
             const numero = numeros.get(tarea.id);
             return (
               <li key={tarea.id}>
-                <button type="button" aria-pressed={seleccion.has(tarea.id)} disabled={girando}
-                  className="ruleta-opcion flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2 py-2 text-left text-sm enabled:hover:brightness-95"
+                <button type="button" aria-pressed={numero !== undefined} disabled={girando}
+                  className="ruleta-opcion flex w-full min-w-0 items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm"
                   style={{ "--color-opcion": COLORES_PRIORIDAD[tarea.prioridad] } as CSSProperties}
                   onClick={() => {
                     alternar(tarea.id);
                     setResultado(null);
                   }}>
-                  <span className="min-w-24 flex-1 break-words font-medium">
-                    {numero && tareas.length > 12 && tareas.length <= 32 && <span aria-hidden className="mr-1 text-tenue">{numero}.</span>}
-                    {tarea.titulo}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-[min(100%,12rem)] flex-1 break-words font-medium">
+                      {numero && tareas.length > 12 && tareas.length <= 32 && <span aria-hidden className="mr-1 text-tenue">{numero}.</span>}
+                      {tarea.titulo}
+                    </span>
+                    {tarea.etiquetas.map((clave) => {
+                      const etiqueta = porClave.get(clave);
+                      if (!etiqueta) return null;
+                      return <span key={clave} className="max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: etiqueta.color, color: textoSobre(etiqueta.color) }}>{etiqueta.nombreVisible}</span>;
+                    })}
+                    {nivel !== "ninguna" && <span title={`Dificultad ${nivel}`} aria-label={`Dificultad ${nivel}`}><IndicadorCarga nivel={nivel} enPunta /></span>}
                   </span>
-                  {tarea.etiquetas.map((clave) => {
-                    const etiqueta = porClave.get(clave);
-                    if (!etiqueta) return null;
-                    return <span key={clave} className="max-w-full truncate rounded-full px-1.5 text-[11px] font-semibold" style={{ backgroundColor: etiqueta.color, color: textoSobre(etiqueta.color) }}>{etiqueta.nombreVisible}</span>;
-                  })}
-                  {nivel !== "ninguna" && <span title={`Dificultad ${nivel}`} aria-label={`Dificultad ${nivel}`}><IndicadorCarga nivel={nivel} enPunta /></span>}
+                  <span className="ruleta-opcion-marca grid size-5 shrink-0 place-items-center rounded-full" aria-hidden="true">
+                    <Check size={13} strokeWidth={2.8} />
+                  </span>
                 </button>
               </li>
             );
@@ -174,11 +183,12 @@ export function VistaRuleta() {
   const [periodo, setPeriodo] = useState<NonNullable<FiltrosMatriz["periodo"]> | null>(null);
   const [dificultad, setDificultad] = useState<Prioridad | null>(null);
   const [etiqueta, setEtiqueta] = useState<string | null>(null);
-  const [seleccion, setSeleccion] = useState<ReadonlySet<string>>(() => new Set());
+  const [excluidas, setExcluidas] = useState<ReadonlySet<string>>(() => new Set());
   const reparto = repartirEnCuadrantes(tareas.filter((tarea) => !tarea.esEvento), listas, { listaId: null, periodo, dificultad, etiqueta });
   const opciones = CUADRANTES.flatMap(({ id }) => reparto[id]);
+  const seleccion = new Set(opciones.filter(({ id }) => !excluidas.has(id)).map(({ id }) => id));
   function alternar(id: string) {
-    setSeleccion((anterior) => {
+    setExcluidas((anterior) => {
       const siguiente = new Set(anterior);
       if (siguiente.has(id)) siguiente.delete(id);
       else siguiente.add(id);

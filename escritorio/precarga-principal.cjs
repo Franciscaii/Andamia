@@ -4,6 +4,10 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("andamiaEscritorio", {
   widgetsAbiertos: () => ipcRenderer.invoke("widgets-abiertos"),
+  planificador: {
+    estado: () => ipcRenderer.invoke("planificador-estado"),
+    generar: (consulta) => ipcRenderer.invoke("planificador-generar", consulta),
+  },
   abrirWidget: (id) => ipcRenderer.send("widget-abrir", String(id)),
   cerrarWidget: (id) => ipcRenderer.send("widget-cerrar", String(id)),
   // Ventana sin barra de título: alto de la zona de los botones de Windows y sus colores según el tema.

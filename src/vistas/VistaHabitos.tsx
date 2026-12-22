@@ -242,7 +242,7 @@ export function DialogoHabito({ habito, alCerrar, alEliminar, inicioSugerido }: 
   }
 
   return (
-    <Modal titulo={habito ? "Editar hábito" : "Nuevo hábito"} alCerrar={alCerrar}>
+    <Modal titulo={habito ? "Editar hábito" : "Nuevo hábito"} alCerrar={alCerrar} clasePanel="formulario-acento-pc">
       <form onSubmit={enviar} className="space-y-4">
         {campos}
         <div className="flex justify-end gap-2 pt-1">
@@ -365,9 +365,10 @@ const TIPOS_FRECUENCIA: { tipo: FrecuenciaHabito["tipo"]; nombre: string }[] = [
 
 /** Lo que se cambia al desplegar un hábito: ícono, color y frecuencia. Cada cambio se guarda al momento. */
 /** Tarjeta de un hábito: al abrirla muestra el formulario y el historial. */
-function TarjetaHabito({ h, abierto, alternar, indice, semana, hoy, marcar, alEliminar, historial }: {
+function TarjetaHabito({ h, abierto, fijo, alternar, indice, semana, hoy, marcar, alEliminar, historial }: {
   h: Habito;
   abierto: boolean;
+  fijo: boolean;
   alternar: () => void;
   indice: Map<string, RegistroHabito>;
   semana: Date[];
@@ -426,7 +427,7 @@ function TarjetaHabito({ h, abierto, alternar, indice, semana, hoy, marcar, alEl
           <button type="button" className={`flex min-w-0 flex-1 items-center gap-2 text-left ${h.archivado ? "opacity-50" : ""}`} onClick={alternar}>
             <IconoHabito nombre={h.icono} color={h.color} tintado />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{h.nombre}</span>
+              <span className="relative block truncate text-sm font-semibold lg:top-1">{h.nombre}</span>
               <span className="block truncate text-xs text-tenue">
                 {describirFrecuencia(h.frecuencia)}
                 {h.metaDiaria > 1 && ` · ${h.metaDiaria}${h.unidad ? ` ${h.unidad}` : ""}`}
@@ -447,9 +448,9 @@ function TarjetaHabito({ h, abierto, alternar, indice, semana, hoy, marcar, alEl
             <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${h.archivado ? "left-0.5" : "left-[18px]"}`} />
           </button>
         </label>
-        <button type="button" aria-label={`${abierto ? "Cerrar" : "Desplegar"} ${h.nombre}`} aria-expanded={abierto} className="shrink-0 rounded-md p-1.5 text-tenue hover:bg-suave" onClick={abierto ? cerrar : alternar}>
+        {!fijo && <button type="button" aria-label={`${abierto ? "Cerrar" : "Desplegar"} ${h.nombre}`} aria-expanded={abierto} className="shrink-0 rounded-md p-1.5 text-tenue hover:bg-suave" onClick={abierto ? cerrar : alternar}>
           <ChevronDown size={18} className={`transition-transform ${abierto ? "rotate-180" : ""}`} />
-        </button>
+        </button>}
       </div>
       {abierto && (
         <form onSubmit={b.enviar} className="space-y-3 border-t border-borde p-3">
@@ -513,7 +514,8 @@ export function VistaHabitos() {
   const semana = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(hoy, i - 6)), [hoy.getTime()]);
   // Todos en una sola lista: primero los activos y al final los que están apagados.
   const visibles = [...habitos].sort((a, b) => Number(a.archivado) - Number(b.archivado) || a.orden - b.orden);
-  const seleccionado = habitos.find((h) => h.id === abiertoId) ?? null;
+  const unico = habitos.length === 1;
+  const seleccionado = unico ? habitos[0] : habitos.find((h) => h.id === abiertoId);
   const activos = visibles.filter((h) => !h.archivado);
 
   const marcar = (h: Habito, dia: Date) => {
@@ -587,8 +589,8 @@ export function VistaHabitos() {
         {/* Celular: título y +. En el computador van dentro del recuadro de la tabla. */}
         <header className={`mb-4 flex items-center gap-2 ${activos.length > 0 ? "lg:hidden" : ""}`}>
           <h1 className="text-xl font-semibold">Hábitos</h1>
-          <button type="button" aria-label="Nuevo hábito" title="Nuevo hábito" className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-acento text-sobre-acento hover:opacity-90 lg:h-8 lg:w-8 lg:rounded-md lg:border lg:border-borde lg:bg-panel lg:text-texto lg:hover:bg-suave" onClick={() => setDialogo({ habito: null })}>
-            <Plus size={18} />
+          <button type="button" aria-label="Nuevo hábito" title="Nuevo hábito" className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-acento text-sobre-acento hover:opacity-90 lg:size-10 lg:bg-[var(--pc-azul-controles,var(--acento))] lg:text-white" onClick={() => setDialogo({ habito: null })}>
+            <Plus size={18} className="lg:size-5" />
           </button>
         </header>
 
@@ -684,8 +686,9 @@ export function VistaHabitos() {
             <ul className="grid items-start gap-1.5 lg:flex-1 lg:items-stretch lg:gap-2">
               {visibles.map((h) => {
                 const indice = indexarRegistros(registros, h.id);
-                const abierto = abiertoId === h.id;
+                const abierto = seleccionado?.id === h.id;
                 const alternar = () => {
+                  if (unico) return;
                   setAbiertoId(abierto ? null : h.id);
                   if (!abierto) setMes(hoy);
                 };
@@ -694,6 +697,7 @@ export function VistaHabitos() {
                     key={h.id}
                     h={h}
                     abierto={abierto}
+                    fijo={unico}
                     alternar={alternar}
                     indice={indice}
                     semana={semana}
@@ -705,7 +709,7 @@ export function VistaHabitos() {
                 );
               })}
             </ul>
-            {visibles.length > 0 && <p className="mt-3 text-xs text-tenue">Despliega un hábito con la flecha para cambiar su nombre, fechas, ícono, color y frecuencia, o para marcar sus días.</p>}
+            {visibles.length > 1 && <p className="mt-3 text-xs text-tenue">Despliega un hábito con la flecha para cambiar su nombre, fechas, ícono, color y frecuencia, o para marcar sus días.</p>}
           </div>
         </div>
       </div>

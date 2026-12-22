@@ -11,7 +11,7 @@ import { anclarWidget, CONFIG_INICIAL, LETRA_MAX, LETRA_MIN, configurarTipoWidge
 const DETALLE: Record<TipoWidget, { icono: LucideIcon; texto: string }> = {
   semana: { icono: CalendarRange, texto: "Los 7 días con sus eventos y tareas." },
   calendario: { icono: CalendarDays, texto: "El mes completo, con lo que tienes cada día." },
-  matriz: { icono: Grid2x2, texto: "Los 4 cuadrantes de la Matriz de Eisenhower." },
+  matriz: { icono: Grid2x2, texto: "Tus tareas organizadas en cuatro cuadrantes por prioridad." },
   "estadistica-tareas": { icono: ChartPie, texto: "Cómo vas con tus tareas." },
   "estadistica-habitos": { icono: ChartArea, texto: "Rachas y cumplimiento de tus hábitos." },
 };

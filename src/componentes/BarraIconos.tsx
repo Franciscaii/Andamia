@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarDays, CalendarRange, ChartArea, ChartPie, Disc3, Flame, Grid2x2, PanelLeftOpen, Settings, Tag } from "lucide-react";
+import { CalendarDays, CalendarRange, ChartArea, ChartPie, Disc3, Flame, Grid2x2, Bot, PanelLeftOpen, Settings, Tag } from "lucide-react";
 import { hashDe, type Seccion } from "../logica/ruta";
 import { puenteEscritorio } from "../logica/puenteEscritorio";
 import { esAppNativa } from "../logica/plataforma";
@@ -24,8 +24,9 @@ export function BarraIconos({ seccion, alMostrar }: { seccion: Seccion; alMostra
       {icono("Semana", { tipo: "vista", vista: "semana" }, esSemana, <CalendarDays size={20} />)}
       {icono("Calendario", { tipo: "calendario", modo: seccion.tipo === "calendario" ? seccion.modo : "mes" }, seccion.tipo === "calendario", <CalendarRange size={20} />)}
       {icono("Hábitos", { tipo: "habitos" }, seccion.tipo === "habitos", <Flame size={20} />)}
-      {!esAppNativa() && icono("Matriz", { tipo: "matriz" }, seccion.tipo === "matriz", <Grid2x2 size={20} />)}
+      {!esAppNativa() && icono("Tablero de Prioridades", { tipo: "matriz" }, seccion.tipo === "matriz", <Grid2x2 size={20} />)}
       {puenteEscritorio() && icono("Ruleta Rusa", { tipo: "ruleta" }, seccion.tipo === "ruleta", <Disc3 size={20} />)}
+      {puenteEscritorio() && icono("Agente", { tipo: "planificador" }, seccion.tipo === "planificador", <Bot size={20} />)}
       {icono("Estadística Tareas", { tipo: "estadisticas", de: "tareas" }, seccion.tipo === "estadisticas" && seccion.de === "tareas", <ChartPie size={20} />)}
       {icono("Estadística Hábitos", { tipo: "estadisticas", de: "habitos" }, seccion.tipo === "estadisticas" && seccion.de === "habitos", <ChartArea size={20} />)}
       {icono("Etiquetas", { tipo: "etiquetas" }, seccion.tipo === "etiquetas" || seccion.tipo === "etiqueta", <Tag size={20} />)}

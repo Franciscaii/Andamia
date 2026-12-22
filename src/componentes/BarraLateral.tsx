@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { CalendarClock, ChartArea, ChartPie, CalendarDays, CalendarRange, CheckCheck, Disc3, Flame, Grid2x2, Settings, ChevronDown, ChevronRight, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Plus, Sunrise, Tag, Trash2, PanelLeftClose } from "lucide-react";
+import { CalendarClock, ChartArea, ChartPie, CalendarDays, CalendarRange, CheckCheck, Disc3, Flame, Grid2x2, Settings, ChevronDown, ChevronRight, Folder, FolderPlus, Inbox, Layers, Bot, ListTodo, Pencil, Plus, Sunrise, Tag, Trash2, PanelLeftClose } from "lucide-react";
 import { listasActivas } from "../config";
 import { useTienda } from "../datos/tienda";
 import { type VistaInteligente, VISTAS_INTELIGENTES } from "../logica/vistas";
@@ -26,12 +26,12 @@ const VISTAS_EN_MENU: VistaInteligente[] = ["semana"];
 const claseFila = (activa: boolean) =>
   `group flex items-center gap-3 rounded-lg px-3 py-3 text-base ${activa ? "bg-acento-suave font-medium" : "hover:bg-suave"}`;
 
-function Fila({ href, activa, icono, nombre, acciones }: { href: string; activa: boolean; icono: ReactNode; nombre: string; acciones?: ReactNode }) {
+function Fila({ href, activa, icono, nombre, acciones, multilínea = false }: { href: string; activa: boolean; icono: ReactNode; nombre: string; acciones?: ReactNode; multilínea?: boolean }) {
   return (
     <div className={claseFila(activa)}>
       <a href={href} aria-current={activa ? "page" : undefined} className="flex min-w-0 flex-1 items-center gap-3">
         <span className="shrink-0 text-tenue">{icono}</span>
-        <span className="truncate">{nombre}</span>
+        <span className={multilínea ? "min-w-0 break-words leading-tight" : "truncate"}>{nombre}</span>
       </a>
       {acciones && <span className="hidden shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex">{acciones}</span>}
     </div>
@@ -160,8 +160,9 @@ export function BarraLateral({ seccion, alOcultar }: { seccion: Seccion; alOcult
         ))}
         <Fila href={hashDe({ tipo: "calendario", modo: seccion.tipo === "calendario" ? seccion.modo : "mes" })} activa={seccion.tipo === "calendario"} icono={<CalendarRange size={22} />} nombre="Calendario" />
         <Fila href={hashDe({ tipo: "habitos" })} activa={seccion.tipo === "habitos"} icono={<Flame size={22} />} nombre="Hábitos" />
-        {!esAppNativa() && <Fila href={hashDe({ tipo: "matriz" })} activa={seccion.tipo === "matriz"} icono={<Grid2x2 size={22} />} nombre="Matriz" />}
+        {!esAppNativa() && <Fila href={hashDe({ tipo: "matriz" })} activa={seccion.tipo === "matriz"} icono={<Grid2x2 size={22} />} nombre="Tablero de Prioridades" multilínea />}
         {puenteEscritorio() && <Fila href={hashDe({ tipo: "ruleta" })} activa={seccion.tipo === "ruleta"} icono={<Disc3 size={22} />} nombre="Ruleta Rusa" />}
+        {puenteEscritorio() && <Fila href={hashDe({ tipo: "planificador" })} activa={seccion.tipo === "planificador"} icono={<Bot size={22} />} nombre="Agente" />}
         <Fila href={hashDe({ tipo: "estadisticas", de: "tareas" })} activa={seccion.tipo === "estadisticas" && seccion.de === "tareas"} icono={<ChartPie size={22} />} nombre="Estadística Tareas" />
         <Fila href={hashDe({ tipo: "estadisticas", de: "habitos" })} activa={seccion.tipo === "estadisticas" && seccion.de === "habitos"} icono={<ChartArea size={22} />} nombre="Estadística Hábitos" />
 

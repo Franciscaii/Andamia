@@ -27,6 +27,7 @@ import { VistaCalendario } from "./vistas/VistaCalendario";
 import { DetalleHabito, VistaHabitos } from "./vistas/VistaHabitos";
 import { VistaMatriz } from "./vistas/VistaMatriz";
 import { VistaRuleta } from "./vistas/VistaRuleta";
+import { VistaPlanificador } from "./vistas/VistaPlanificador";
 import { VistaEstadisticas } from "./vistas/VistaEstadisticas";
 import { VistaSemana } from "./vistas/VistaSemana";
 import { VistaTareas } from "./vistas/VistaTareas";
@@ -54,6 +55,8 @@ function Vista({ ruta }: { ruta: ReturnType<typeof useRuta> }) {
         esAppNativa() ? <VistaSemana tareaAbierta={ruta.tareaId} /> : <VistaMatriz tareaAbierta={ruta.tareaId} />
       ) : ruta.seccion.tipo === "ruleta" ? (
         puenteEscritorio() ? <VistaRuleta /> : <VistaSemana tareaAbierta={null} />
+      ) : ruta.seccion.tipo === "planificador" ? (
+        puenteEscritorio() ? <VistaPlanificador /> : <VistaSemana tareaAbierta={null} />
       ) : ruta.seccion.tipo === "habitos" ? (
         <VistaHabitos />
       ) : ruta.seccion.tipo === "estadisticas" ? (
@@ -237,7 +240,7 @@ export default function App() {
         if (appPc) setLateralAbierta(true);
       }} />}
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className={`flex min-w-0 flex-1 flex-col ${ruta.seccion.tipo === "planificador" && puenteEscritorio() ? "fondo-agente" : ""}`}>
         {/* App de PC: franja para mover la ventana; a la derecha quedan los botones de Windows. */}
         {altoBarra > 0 && (
           <div data-testid="barra-ventana" className="barra-ventana-angosta flex shrink-0 items-start px-6 pt-[12px] [-webkit-app-region:drag] max-lg:flex-col max-lg:gap-1 max-lg:!h-auto max-lg:pb-2" style={{ height: appPc ? altoBarra + 12 : altoBarra }}>

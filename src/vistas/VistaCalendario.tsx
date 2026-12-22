@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, 
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { addMonths, addWeeks, format, isSameDay, isSameMonth, parseISO, startOfDay, startOfMonth } from "date-fns";
 import { es } from "../logica/idioma";
-import { ChevronLeft, ChevronRight, Repeat } from "lucide-react";
+import { AlarmClock, ChevronLeft, ChevronRight, Repeat } from "lucide-react";
 import { estiloEvento } from "../componentes/CamposTarea";
 import { colisionPunteroOTeclado } from "../componentes/colision";
 import { datosDesdeEntrada } from "../componentes/EntradaRapida";
@@ -12,6 +12,8 @@ import { claseBoton, claseBotonPrincipal, claseCampo, Modal } from "../component
 import { useTienda } from "../datos/tienda";
 import { claveDia, diasDeMes, diasDeSemana, entradasDelDia, entradasEnRango, venceEnDia, venceEnHora, type EntradaCalendario } from "../logica/calendario";
 import { interpretarEntrada } from "../logica/entradaRapida";
+import { tareaAtrasada } from "../logica/fechas";
+import { useHoyLocal } from "../logica/useHoyLocal";
 import { habitosDelDia, type HabitoDelDia } from "../logica/habitos";
 import { puenteEscritorio } from "../logica/puenteEscritorio";
 import { hashDe, irA, type ModoCalendario } from "../logica/ruta";
@@ -57,6 +59,7 @@ function contenidoChip(tarea: Tarea, fecha: Date | null, esOcurrencia: boolean) 
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: tarea.estado === "completada" ? COLOR_HECHA : COLOR_PRIORIDAD[tarea.prioridad] }} />
       {fecha && !tarea.todoElDia && <span className="shrink-0 text-tenue">{format(fecha, "HH:mm")}</span>}
       <span className={`truncate ${tarea.estado === "completada" ? "line-through" : ""}`}>{tarea.titulo || "Sin título"}</span>
+      {!esOcurrencia && fecha && tarea.rangoFlexible && tareaAtrasada(tarea, fecha) && <AlarmClock size={13} role="img" aria-label="Atrasada" className="shrink-0 text-peligro" />}
       {(tarea.repeticion || esOcurrencia) && <Repeat size={11} className="ml-auto hidden shrink-0 text-tenue sm:block" />}
     </>
   );
@@ -110,6 +113,7 @@ function ChipMes({ tarea, fecha, esOcurrencia = false, idArrastre, alAbrir }: Pr
       )}
       {fecha && !tarea.todoElDia && <span className="hidden shrink-0 text-tenue sm:inline">{format(fecha, "HH:mm")}</span>}
       <span className={`truncate ${hecha ? "text-tenue line-through" : ""}`}>{tarea.titulo || "Sin título"}</span>
+      {!esOcurrencia && fecha && tarea.rangoFlexible && tareaAtrasada(tarea, fecha) && <AlarmClock size={13} role="img" aria-label="Atrasada" className="shrink-0 text-peligro" />}
     </div>
   );
 }
@@ -179,7 +183,7 @@ function DialogoNuevaTarea({ creacion, alCerrar }: { creacion: Creacion; alCerra
   };
 
   return (
-    <Modal titulo={`Nueva tarea: ${creacion.etiqueta}`} alCerrar={alCerrar}>
+    <Modal titulo={`Nueva tarea: ${creacion.etiqueta}`} alCerrar={alCerrar} clasePanel="formulario-acento-pc">
       <form onSubmit={enviar} className="space-y-4">
         <input autoFocus aria-label="Título de la nueva tarea" className={claseCampo} placeholder="¿Qué hay que hacer?" value={texto} onChange={(e) => setTexto(e.target.value)} />
         <div className="flex justify-end gap-2">
@@ -234,7 +238,7 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
     observador.observe(nodo);
     return () => observador.disconnect();
   }, [modo, fecha]);
-  const hoy = new Date();
+  const hoy = useHoyLocal();
   const diaElegido = elegido ?? hoy;
 
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor));
@@ -252,8 +256,8 @@ export function VistaCalendario({ modo, tareaAbierta }: { modo: ModoCalendario; 
     const filtradas = visibles.filter((t) =>
       modo !== "mes" || filtro.includes("todos") || filtro.includes(t.esEvento ? "eventos" : "tareas"),
     );
-    return entradasEnRango(filtradas, dias[0], dias[dias.length - 1]);
-  }, [visibles, dias, filtro, modo]);
+    return entradasEnRango(filtradas, dias[0], dias[dias.length - 1], hoy);
+  }, [visibles, dias, filtro, modo, hoy]);
 
   // La semana arranca mostrando la mañana, no la madrugada.
   useEffect(() => {

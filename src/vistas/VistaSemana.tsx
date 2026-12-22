@@ -1,13 +1,17 @@
+import { IconoFechaFlexible, tieneFechaFlexible } from "../componentes/FilaTarea";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import { EnlaceAjustesWidget } from "../componentes/EnlaceAjustesWidget";
+import { DialogoCiudadClima, DialogoDetalleClima, IconoClima, ResumenClima, TemperaturasClima } from "../componentes/ClimaSemana";
+import { useClimaSemana } from "../logica/climaSemana";
+import { SelectorFechaFlexible } from "../componentes/CalendarioRangoTarea";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CampoNotas, claseTituloCampo, EditorSubtareas, estiloEvento, ICONO_DIFICULTAD, SelectorColorEvento, SelectorIndole, SelectorNivel } from "../componentes/CamposTarea";
+import { CampoDuracion, CampoNotas, claseTituloCampo, conNuevaSubtarea, EditorSubtareas, estiloEvento, ICONO_DIFICULTAD, SelectorColorEvento, SelectorIndole, SelectorNivel } from "../componentes/CamposTarea";
 import { addDays, addMonths, format, isSameDay, isSameMonth, parseISO, startOfMonth } from "date-fns";
 import { es } from "../logica/idioma";
 import { lanzarConfeti } from "../logica/confeti";
-import { CalendarClock, Check, CheckSquare, ClipboardCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Flame, GripVertical, AlarmClock, Plus } from "lucide-react";
+import { CalendarClock, Check, CheckSquare, ClipboardCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Flame, GripVertical, AlarmClock, Pencil, Plus } from "lucide-react";
 import { claseBoton, claseBotonPrincipal, claseCampo, Modal } from "../componentes/Modal";
 import { DialogoHabito } from "./VistaHabitos";
 import { COLOR_HECHA, COLOR_NIVEL } from "../componentes/FilaTarea";
@@ -15,7 +19,8 @@ import { colisionTareasEnZonas } from "../componentes/colision";
 import { venceEnDia } from "../logica/calendario";
 import { ordenEntre } from "../logica/vistas";
 import { useTienda } from "../datos/tienda";
-import { fechaDeTarea } from "../logica/fechas";
+import { fechaDeTarea, tareaAtrasada } from "../logica/fechas";
+import { useHoyLocal } from "../logica/useHoyLocal";
 import { alternarTarea, hashDe, irA, type Seccion } from "../logica/ruta";
 import { habitosDelDia } from "../logica/habitos";
 import { contenidoDelDia, dificultadDe, diasDeSemana, hayTareaPendienteElDia, nombreCortoDia, tituloDelDia, alternarFiltroSemana, type FiltroSemana } from "../logica/semana";
@@ -84,8 +89,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
   // Casilla: color de la importancia. Insignia de abajo: dificultad.
   const dificultad = dificultadDe(tarea);
   const colorCasilla = hecha ? COLOR_HECHA : COLOR_NIVEL[tarea.prioridad];
-  const fecha = fechaDeTarea(tarea);
-  const atrasada = !hecha && fecha !== null && fecha < hoy && !isSameDay(fecha, hoy);
+  const atrasada = tareaAtrasada(tarea, hoy);
   const etiqueta = tarea.etiquetas[0] ? etiquetas.find((e) => e.nombre === tarea.etiquetas[0]) : undefined;
   const pildora = etiqueta && (
     <span
@@ -124,7 +128,7 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
       </button>
       <button type="button" onClick={() => alternarTarea(SECCION, tarea.id)} className="min-w-0 flex-1 text-left">
         <span className={`block text-sm break-words ${hecha ? "text-tenue line-through" : ""}`}>{tarea.titulo || "Sin título"}</span>
-        {(dificultad !== "ninguna" || hora(tarea) || atrasada || (estrecha && pildora)) && (
+        {(dificultad !== "ninguna" || hora(tarea) || atrasada || (estrecha && (pildora || tieneFechaFlexible(tarea)))) && (
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
             {dificultad !== "ninguna" && (
               <span
@@ -139,11 +143,13 @@ function FilaTareaSemana({ tarea, abierta, hoy, arrastre, estrecha = false }: { 
             )}
             {hora(tarea) && <span className="text-tenue tabular-nums">{hora(tarea)}</span>}
             {atrasada && <span className="semana-atrasada-texto font-medium text-peligro">Atrasada</span>}
+            {estrecha && tieneFechaFlexible(tarea) && <IconoFechaFlexible />}
             {estrecha && pildora}
           </span>
         )}
-        {!estrecha && (pildora || atrasada) && <span className="semana-etiqueta-inferior hidden">
+        {!estrecha && (pildora || atrasada || tieneFechaFlexible(tarea)) && <span className="semana-etiqueta-inferior hidden">
           {atrasada && <span className="semana-atrasada" title="Atrasada" aria-label="Atrasada"><AlarmClock size={17} aria-hidden />!</span>}
+          {tieneFechaFlexible(tarea) && <IconoFechaFlexible />}
           {pildora}
         </span>}
       </button>
@@ -309,66 +315,96 @@ export function DialogoNuevo({ tipo, dia, alCerrar, prioridadInicial = "ninguna"
   const esEvento = tipo === "evento";
   const [titulo, setTitulo] = useState("");
   const [fecha, setFecha] = useState(format(dia, "yyyy-MM-dd"));
+  const [fechaFija, setFechaFija] = useState(false);
+  const [rango, setRango] = useState<Tarea["rangoFlexible"]>(null);
+  const [rangoIncompleto, setRangoIncompleto] = useState(false);
+  const [revisionFecha, setRevisionFecha] = useState(0);
   const [prioridad, setPrioridad] = useState<Prioridad>(prioridadInicial);
   const [dificultad, setDificultad] = useState<Prioridad>(dificultadInicial);
+  const [duracionMinutos, setDuracionMinutos] = useState<number | null>(null);
   const [indole, setIndole] = useState<string | null>(indoleInicial);
   const [notas, setNotas] = useState("");
+  const [nueva, setNueva] = useState("");
   const [subtareas, setSubtareas] = useState<Subtarea[]>([]);
   const [colorEvento, setColorEvento] = useState<string | null>(null);
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (!titulo.trim() || !fecha) return;
+    if (!titulo.trim() || !fecha || rangoIncompleto) return;
     await crearTarea({
       titulo,
       esEvento,
       colorEvento: esEvento ? colorEvento : null,
       vence: fecha,
+      fechaFija: !esEvento && fechaFija,
+      rangoFlexible: rango,
       todoElDia: true,
       prioridad: esEvento ? "ninguna" : prioridad,
       dificultad: esEvento ? "ninguna" : dificultad,
+      duracionMinutos: esEvento ? null : duracionMinutos,
       etiquetas: indole ? [indole] : [],
       descripcion: notas,
-      subtareas,
+      subtareas: conNuevaSubtarea(subtareas, nueva),
     });
     alCerrar();
   };
 
   return (
-    <Modal titulo={esEvento ? "Nuevo evento" : "Nueva tarea"} alCerrar={alCerrar}>
-      <form onSubmit={enviar} className="space-y-4">
-        <label className="block text-xs text-tenue">
-          <span className={`${claseTituloCampo} block`}>{esEvento ? "Evento" : "Tarea"}</span>
-          <input
-            id="entrada-rapida"
-            autoFocus
-            autoComplete="off"
-            aria-label={esEvento ? "Añadir evento" : "Añadir tarea"}
-            className={claseCampo}
-            placeholder={esEvento ? "Entrevista de trabajo" : "Leer paper"}
-            value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
-          />
-        </label>
-        <label className="block text-xs text-tenue">
-          <span className={`${claseTituloCampo} block`}>Fecha</span>
-          <input type="date" required aria-label="Fecha" className={claseCampo} value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </label>
-        {esEvento && <SelectorColorEvento valor={colorEvento} alElegir={setColorEvento} />}
-        {!esEvento && (
-          <>
-            <SelectorNivel titulo="Importancia" ayuda="Urgencia y valor" valor={prioridad} alElegir={setPrioridad} />
-            <SelectorNivel titulo="Dificultad" ayuda="Tiempo y esfuerzo intelectual" etiquetasEnPunta valor={dificultad} alElegir={setDificultad} />
-          </>
-        )}
-        <SelectorIndole valor={indole} alElegir={setIndole} />
-        <CampoNotas valor={notas} alCambiar={setNotas} />
-        <EditorSubtareas subtareas={subtareas} alCambiar={setSubtareas} />
+    <Modal titulo={esEvento ? "Nuevo evento" : "Nueva tarea"} alCerrar={alCerrar}
+      clasePanel={esEvento ? "formulario-acento-pc" : "formulario-acento-pc formulario-tarea-vertical"}>
+      <form onSubmit={enviar} className={esEvento ? "space-y-4" : "space-y-2"}>
+        <div className={esEvento ? "space-y-4" : "formulario-tarea-campos space-y-1"}>
+          <div className={`min-w-0 ${esEvento ? "space-y-3" : "space-y-1"}`}>
+            <label className="block text-xs text-tenue">
+              <span className={`${claseTituloCampo} block`}>{esEvento ? "Evento" : "Tarea"}</span>
+              <input
+                id="entrada-rapida"
+                autoFocus
+                autoComplete="off"
+                aria-label={esEvento ? "Añadir evento" : "Añadir tarea"}
+                className={claseCampo}
+                placeholder={esEvento ? "Entrevista de trabajo" : "Leer paper"}
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+              />
+            </label>
+            <label className="block text-xs text-tenue">
+              <span className={`${claseTituloCampo} block`}>Fecha</span>
+              <input type="date" required aria-label="Fecha" className={claseCampo} value={fecha} onChange={(e) => {
+                setFecha(e.target.value);
+                setRangoIncompleto(false);
+                setRevisionFecha((actual) => actual + 1);
+              }} />
+            </label>
+            {esEvento && <SelectorColorEvento valor={colorEvento} alElegir={setColorEvento} />}
+            {!esEvento && (
+                <SelectorFechaFlexible key={revisionFecha} fecha={fecha} fija={fechaFija} rango={rango}
+                  alCambiar={(fija) => {
+                    setFechaFija(fija);
+                    if (fija) setRango(null);
+                  }}
+                  alRango={setRango}
+                  alIncompleto={setRangoIncompleto} />
+            )}
+          </div>
+          <div className={`min-w-0 ${esEvento ? "space-y-3" : "space-y-1"}`}>
+            {!esEvento && (
+              <>
+                <SelectorNivel titulo="Prioridad" valor={prioridad} alElegir={setPrioridad} />
+                <SelectorNivel titulo="Carga cognitiva" etiquetasEnPunta valor={dificultad} alElegir={setDificultad} />
+                <CampoDuracion minutos={duracionMinutos} alCambiar={setDuracionMinutos} />
+              </>
+            )}
+            <SelectorIndole valor={indole} alElegir={setIndole} />
+            <CampoNotas valor={notas} alCambiar={setNotas} />
+            <EditorSubtareas nueva={nueva} setNueva={setNueva} subtareas={subtareas} alCambiar={setSubtareas} />
+          </div>
+        </div>
         <div className="flex justify-end gap-2">
           <button type="button" className={claseBoton} onClick={alCerrar}>
             Cancelar
           </button>
-          <button type="submit" className={claseBotonPrincipal} disabled={!titulo.trim() || !fecha}>
+          <button type="submit" className={claseBotonPrincipal} disabled={!titulo.trim() || !fecha || rangoIncompleto}>
             {esEvento ? "Crear evento" : "Crear tarea"}
           </button>
         </div>
@@ -528,7 +564,7 @@ function HabitosDia({ dia, ahora, estrecha, enSieteDias = false, panelHoy }: { d
 }
 
 /** Eventos, hábitos y la tarjeta de tareas (pendientes ordenables y completadas) de un día. */
-function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbierta, compacto, tareasEstrechas = compacto, panelHoy }: { dia: Date; ahora: Date; verEventos: boolean; verTareas: boolean; verHabitos: boolean; tareaAbierta: string | null; compacto: boolean; tareasEstrechas?: boolean; panelHoy?: AperturaHabitosHoy }) {
+function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbierta, compacto, tareasEstrechas = compacto, panelHoy, clima }: { dia: Date; ahora: Date; verEventos: boolean; verTareas: boolean; verHabitos: boolean; tareaAbierta: string | null; compacto: boolean; tareasEstrechas?: boolean; panelHoy?: AperturaHabitosHoy; clima?: ReactNode }) {
   const hayHabitos = useTienda((s) => verHabitos && habitosDelDia(s.habitos, s.registros, dia, ahora).length > 0);
   const tareas = useTienda((s) => s.tareas);
   const listas = useTienda((s) => s.listas);
@@ -560,6 +596,7 @@ function ContenidoDia({ dia, ahora, verEventos, verTareas, verHabitos, tareaAbie
             <div className="semana-avance px-2">
               <h2 className="flex items-center gap-1.5 text-sm font-semibold"><ClipboardCheck size={16} aria-hidden className="text-texto" />{esHoy ? "Tareas de Hoy" : "Tareas del día"}</h2>
               <BarraProgreso {...contenido.progreso} />
+              {clima}
             </div>
             {pendientes.length > 0 ? (
               <PendientesOrdenables tareas={pendientes} tareaAbierta={tareaAbierta} hoy={ahora} dia={claveDia(dia)} estrecha={tareasEstrechas} />
@@ -627,7 +664,7 @@ export function verDiaEnSemana(dia: Date) {
 }
 
 /** Botón de un día en la tira de arriba; también recibe tareas soltadas. */
-function BotonDia({ dia, activo, ahora, alElegir }: { dia: Date; activo: boolean; ahora: Date; alElegir: () => void }) {
+function BotonDia({ dia, activo, ahora, alElegir, clima }: { dia: Date; activo: boolean; ahora: Date; alElegir: () => void; clima?: ReactNode }) {
   const tareas = useTienda((s) => s.tareas);
   const listas = useTienda((s) => s.listas);
   const { setNodeRef, isOver } = useZonaDia(dia);
@@ -645,7 +682,7 @@ function BotonDia({ dia, activo, ahora, alElegir }: { dia: Date; activo: boolean
       data-dia-hoy={esHoy ? "" : undefined}
       className={`flex flex-col items-center gap-0.5 rounded-lg py-1 hover:bg-suave ${isOver ? "bg-acento-suave ring-2 ring-acento" : ""}`}
     >
-      <span className={`text-xs ${esHoy ? "font-semibold text-acento" : "text-texto"}`}>{nombreCortoDia(dia)}</span>
+      <span className={`flex flex-col items-center gap-0.5 text-xs ${esHoy ? "font-semibold text-acento" : "text-texto"}`}>{nombreCortoDia(dia)}{clima}</span>
       <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm tabular-nums ${activo ? "bg-acento font-semibold text-sobre-acento" : esHoy ? "border-2 border-acento font-semibold" : ""}`}>
         {format(dia, "d")}
       </span>
@@ -799,7 +836,23 @@ function useAnchosSemana(vacios: boolean[]) {
 
 
 export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
-  const ahora = new Date();
+  const ahora = useHoyLocal();
+  const clima = useClimaSemana(claveDia(ahora));
+  const [editarCiudad, setEditarCiudad] = useState(false);
+  const [detalleClima, setDetalleClima] = useState<Date | null>(null);
+  function iconoDelClima(dia: Date) {
+    const dato = clima.climaDe(claveDia(dia));
+    return dato && <IconoClima clima={dato} ciudad={clima.ciudad.nombre} />;
+  }
+  const pieDeSemana = (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+      {!EN_WIDGET && <EnlaceAjustesWidget id="semana" />}
+      <button type="button" onClick={() => setEditarCiudad(true)} aria-label={`Editar ubicación del clima. ${clima.ciudad.nombre}`}
+        className="ml-auto flex max-w-full items-center gap-1.5 text-right text-xs text-tenue hover:underline">
+        <Pencil size={14} aria-hidden className="shrink-0" /><span>Clima de {clima.ciudad.nombre}</span>
+      </button>
+    </div>
+  );
   if (!diaPedido && !EN_WIDGET) diaPedido = tomarDiaPedido();
   const [elegido, setElegido] = useState(() => diaPedido ?? new Date());
   const [filtro, setFiltro] = useState<FiltroSemana[]>(["todos"]);
@@ -988,7 +1041,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
             ) : (
               <div className="semana-dias mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Días de la semana">
                 {dias.map((d) => (
-                  <BotonDia key={d.toISOString()} dia={d} activo={isSameDay(d, elegido)} ahora={ahora} alElegir={() => elegirDia(d)} />
+                  <BotonDia key={d.toISOString()} dia={d} activo={isSameDay(d, elegido)} ahora={ahora} alElegir={() => elegirDia(d)} clima={iconoDelClima(d)} />
                 ))}
                 <AgarreMes />
               </div>
@@ -1001,10 +1054,11 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
       {alcance === "dia" ? (
         <div ref={contenidoDia} data-widget-desplazable className={`min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 ${EN_WIDGET ? "pb-3" : "pb-8"}`}>
           <div>
-            <ContenidoDia dia={elegido} ahora={ahora} verEventos={verEventos} verTareas={verTareas} verHabitos={verHabitos} tareaAbierta={tareaAbierta} compacto={false} />
+            <ContenidoDia dia={elegido} ahora={ahora} verEventos={verEventos} verTareas={verTareas} verHabitos={verHabitos} tareaAbierta={tareaAbierta} compacto={false}
+              clima={<ResumenClima clima={clima.climaDe(claveDia(elegido))} ciudad={clima.ciudad.nombre} alAbrir={() => setDetalleClima(elegido)} />} />
           </div>
           {/* Pegado a la tarjeta de tareas. */}
-          {!EN_WIDGET && <EnlaceAjustesWidget id="semana" clase="mt-2 px-1" />}
+          {pieDeSemana}
         </div>
       ) : (
         // En el computador: los 7 días uno al lado del otro, cada uno en su columna.
@@ -1013,11 +1067,13 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
             {dias.map((d, i) => {
               const esHoy = isSameDay(d, ahora);
               const angosta = anchos.angosta(i);
+              const datoClima = clima.climaDe(claveDia(d));
+              const pendientes = contenidos[i].tareas.some((t) => t.estado === "pendiente");
               const abrirDia = () => {
                 setElegido(d);
                 setAlcance("dia");
               };
-              const resumir = angosta || (!esHoy && verTareas && !contenidos[i].tareas.some((t) => t.estado === "pendiente"));
+              const resumir = angosta || (!esHoy && verTareas && !pendientes);
               const resumen = resumir && (
                 <ResumenDia
                   dia={d}
@@ -1039,6 +1095,7 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                     <div className="mb-2 flex flex-col items-center gap-1">
                       <h2 className="flex flex-col items-center leading-tight">
                         <span className={`text-xs ${esHoy ? "font-semibold text-acento" : "text-texto"}`}>{nombreCortoDia(d)}</span>
+                        {iconoDelClima(d)}
                         <span className={`text-lg font-semibold tabular-nums ${esHoy ? "text-acento" : ""}`}>{format(d, "d")}</span>
                       </h2>
                     </div>
@@ -1057,6 +1114,10 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
                       <span className={`text-lg font-semibold tabular-nums ${esHoy ? "text-acento" : ""}`}>{format(d, "d")}</span>
                       {esHoy && <span className="text-xs font-medium text-acento">Hoy</span>}
                     </h2>
+                    {datoClima && <button type="button" aria-label="Ver detalle del clima" className="flex shrink-0 items-center gap-1 rounded px-0.5 text-xs hover:bg-suave"
+                      onClick={(evento) => { evento.stopPropagation(); setDetalleClima(d); }}>
+                      {iconoDelClima(d)}{pendientes && <TemperaturasClima clima={datoClima} />}
+                    </button>}
                   </div>
                   {resumen || <ContenidoDia dia={d} ahora={ahora} verEventos={verEventos} verTareas={verTareas} verHabitos={verHabitos} tareaAbierta={tareaAbierta} compacto tareasEstrechas={!esEscritorio} panelHoy={esHoy ? aperturaHabitosHoy : undefined} />}
                 </ColumnaDia>
@@ -1064,13 +1125,16 @@ export function VistaSemana({ tareaAbierta }: { tareaAbierta: string | null }) {
               );
             })}
           </div>
-          {!EN_WIDGET && <EnlaceAjustesWidget id="semana" clase="mt-2 px-1" />}
+          {pieDeSemana}
         </div>
       )}
 
       </ArrastreSemana>
 
       {(creando === "tarea" || creando === "evento") && <DialogoNuevo tipo={creando} dia={diaNuevo} alCerrar={() => setCreando(null)} />}
+      {editarCiudad && <DialogoCiudadClima ciudad={clima.ciudad} alCerrar={() => setEditarCiudad(false)} alElegir={(ciudad) => { clima.cambiarCiudad(ciudad); setEditarCiudad(false); }} />}
+      {detalleClima && <DialogoDetalleClima clima={clima.climaDe(claveDia(detalleClima))} ciudad={clima.ciudad.nombre}
+        fecha={format(detalleClima, "EEEE d 'de' MMMM", { locale: es })} alCerrar={() => setDetalleClima(null)} />}
       {creando === "habito" && <DialogoHabito habito={null} inicioSugerido={claveDia(diaNuevo)} alCerrar={() => setCreando(null)} />}
     </div>
   );

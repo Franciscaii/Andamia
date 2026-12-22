@@ -19,8 +19,8 @@ async function crearEnSemana(page: Page, tipo: "Tarea" | "Evento", texto: string
   const dialogo = page.getByRole("dialog");
   const campo = dialogo.getByRole("textbox", { name: tipo === "Tarea" ? "Añadir tarea" : "Añadir evento" });
   await campo.fill(texto);
-  if (opciones.importancia) await dialogo.getByRole("group", { name: "Importancia" }).getByRole("button", { name: opciones.importancia }).click();
-  if (opciones.dificultad) await dialogo.getByRole("group", { name: "Dificultad" }).getByRole("button", { name: opciones.dificultad }).click();
+  if (opciones.importancia) await dialogo.getByRole("group", { name: "Prioridad" }).getByRole("button", { name: opciones.importancia }).click();
+  if (opciones.dificultad) await dialogo.getByRole("group", { name: "Carga cognitiva" }).getByRole("button", { name: opciones.dificultad }).click();
   if (opciones.indole) await dialogo.getByRole("group", { name: "Índole" }).getByRole("button", { name: opciones.indole, exact: true }).click();
   await campo.press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -100,7 +100,7 @@ test("semana: eventos arriba, progreso del día y tareas con dificultad e import
   for (const oculto of ["Hora", "Repetir"]) await expect(detalle.getByLabel(oculto, { exact: true })).toHaveCount(0);
   await expect(detalle.getByRole("button", { name: "Enfocar" })).toHaveCount(0);
   await expect(detalle.getByRole("button", { name: "Evento" })).toHaveCount(0);
-  await detalle.getByRole("group", { name: "Dificultad" }).getByRole("button", { name: "Media" }).click();
+  await detalle.getByRole("group", { name: "Carga cognitiva" }).getByRole("button", { name: "Media" }).click();
   await expect(fila.getByTestId("dificultad")).toHaveText("Media");
   await page.keyboard.press("Escape");
 
@@ -134,14 +134,7 @@ async function abrirHabitos(page: Page) {
   }).toPass({ timeout: 5000 });
 }
 
-async function deslizarHabito(page: Page, interruptor: import("@playwright/test").Locator, hasta: number) {
-  // El círculo termina de moverse antes del siguiente toque.
-  await page.waitForTimeout(250);
-  const riel = (await interruptor.boundingBox())!;
-  await page.mouse.click(riel.x + riel.width * hasta, riel.y + riel.height / 2);
-}
-
-test("semana: los hábitos del día se marcan con su interruptor y tienen su propio filtro", async ({ page }) => {
+test("semana: las tarjetas de hábitos se marcan también con los filtros Eventos y Hábitos", async ({ page }) => {
   await page.goto("/#/habitos");
   await page.getByRole("button", { name: "Nuevo hábito" }).click();
   await page.getByLabel("Nombre del hábito").fill("Estirar");
@@ -150,24 +143,23 @@ test("semana: los hábitos del día se marcan con su interruptor y tienen su pro
 
   await page.goto("/#/semana");
   await abrirHabitos(page);
-  const marca = page.getByRole("switch", { name: "Hábito Estirar" }).first();
-  await expect(marca).toHaveAttribute("aria-checked", "false");
-  // Pinchar la parte vacía de la izquierda no lo marca; pinchar a la derecha sí.
-  await deslizarHabito(page, marca, 0.4);
-  await expect(marca).toHaveAttribute("aria-checked", "false");
-  await deslizarHabito(page, marca, 0.97);
-  await expect(marca).toHaveAttribute("aria-checked", "true");
+  const marca = page.getByRole("button", { name: "Estirar", exact: true });
+  await expect(marca).toHaveAttribute("aria-pressed", "false");
+  await marca.click();
+  await expect(marca).toHaveAttribute("aria-pressed", "true");
 
-  // En las columnas de 7 días la barra cabe en su fila y el nombre se sigue viendo.
-  await crearEnSemana(page, "Tarea", "Tarea para ensanchar el día");
   await page.getByRole("group", { name: "Ver" }).getByRole("button", { name: "7 Días" }).click();
-  await abrirHabitos(page);
-  const fila = page.getByTestId("habito-semana").filter({ hasText: "Estirar" }).last();
-  const cajaFila = (await fila.boundingBox())!;
-  const cajaBarra = (await fila.getByRole("switch").boundingBox())!;
-  const cajaNombre = (await fila.getByText("Estirar").boundingBox())!;
-  expect(cajaBarra.x + cajaBarra.width).toBeLessThanOrEqual(cajaFila.x + cajaFila.width);
-  expect(cajaNombre.width).toBeGreaterThan(30);
+  const filtros = page.getByRole("group", { name: "Mostrar" });
+  await filtros.getByRole("button", { name: "Eventos" }).click();
+  await filtros.getByRole("button", { name: "Hábitos" }).click();
+  const hoyAngosto = page.locator('[data-testid="dia-semana"][data-angosta][aria-label^="Hoy"]');
+  const tarjeta = hoyAngosto.getByRole("button", { name: "Estirar", exact: true });
+  await expect(tarjeta).toHaveAttribute("aria-pressed", "true");
+  await tarjeta.click();
+  await expect(tarjeta).toHaveAttribute("aria-pressed", "false");
+  await tarjeta.click();
+  await expect(tarjeta).toHaveAttribute("aria-pressed", "true");
+  await filtros.getByRole("button", { name: "Todos" }).click();
   await page.getByRole("group", { name: "Ver" }).getByRole("button", { name: "Día", exact: true }).click();
   await abrirHabitos(page);
 
@@ -177,6 +169,7 @@ test("semana: los hábitos del día se marcan con su interruptor y tienen su pro
   await abrirHabitos(page);
   await expect(page.getByTestId("habito-semana").first()).toBeVisible();
   await expect(page.getByTestId("tarjeta-tareas")).toHaveCount(0);
+  await mostrar.getByRole("button", { name: "Todos" }).click();
   await mostrar.getByRole("button", { name: "Tareas" }).click();
   await expect(page.getByTestId("habito-semana")).toHaveCount(0);
 
@@ -184,7 +177,7 @@ test("semana: los hábitos del día se marcan con su interruptor y tienen su pro
   await page.reload();
   await mostrar.getByRole("button", { name: "Todos" }).click();
   await abrirHabitos(page);
-  await expect(marca).toHaveAttribute("aria-checked", "true");
+  await expect(marca).toHaveAttribute("aria-pressed", "true");
 
   // En el Calendario, "Hábitos" muestra solo los hábitos cumplidos, como barritas de su color.
   await page.getByRole("navigation").getByRole("link", { name: "Calendario" }).click();
@@ -192,14 +185,15 @@ test("semana: los hábitos del día se marcan con su interruptor y tienen su pro
   await page.getByRole("group", { name: "Mostrar" }).getByRole("button", { name: "Hábitos" }).click();
   await expect(hoy.getByTestId("barra-habito")).toHaveText("Estirar");
   await expect(page.getByTestId("barra-habito")).toHaveCount(1);
+  await page.getByRole("group", { name: "Mostrar" }).getByRole("button", { name: "Todos" }).click();
   await page.getByRole("group", { name: "Mostrar" }).getByRole("button", { name: "Tareas" }).click();
   await expect(page.getByTestId("barra-habito")).toHaveCount(0);
 
   // Al quitar la marca en Semana, deja de salir en el mes.
   await page.getByRole("navigation").getByRole("link", { name: "Semana" }).click();
   await abrirHabitos(page);
-  await deslizarHabito(page, marca, 0.03);
-  await expect(marca).toHaveAttribute("aria-checked", "false");
+  await marca.click();
+  await expect(marca).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("navigation").getByRole("link", { name: "Calendario" }).click();
   await page.getByRole("group", { name: "Mostrar" }).getByRole("button", { name: "Hábitos" }).click();
   await expect(hoy).toBeVisible();
@@ -213,8 +207,8 @@ test("detalle, papelera y restaurar", async ({ page }) => {
   await page.getByRole("button", { name: /^Revisar contrato/ }).click();
 
   const detalle = page.getByRole("complementary", { name: "Detalle de la tarea" });
-  await expect(detalle.getByLabel("Título")).toHaveValue("Revisar contrato");
-  await expect(detalle.getByRole("group", { name: "Importancia" }).getByRole("button", { name: "Alta" })).toHaveAttribute("aria-pressed", "true");
+  await expect(detalle.getByLabel("Nombre", { exact: true })).toHaveValue("Revisar contrato");
+  await expect(detalle.getByRole("group", { name: "Prioridad" }).getByRole("button", { name: "Alta" })).toHaveAttribute("aria-pressed", "true");
 
   await detalle.getByLabel("Notas").fill("Pedir la versión firmada");
   await detalle.getByLabel("Nueva subtarea").fill("Leer cláusulas");
@@ -315,8 +309,9 @@ test("etiquetas iniciales del ámbito: vienen por defecto y se pueden crear, edi
   await expect(page).toHaveURL(/#\/etiquetas$/);
   const tarjetas = page.getByTestId("tarjeta-etiqueta");
   await expect(tarjetas).toHaveCount(8);
-  const c0 = (await tarjetas.nth(0).boundingBox())!;
-  const c1 = (await tarjetas.nth(1).boundingBox())!;
+  const columnas = page.getByTestId("columna-etiquetas");
+  const c0 = (await columnas.nth(0).getByTestId("tarjeta-etiqueta").first().boundingBox())!;
+  const c1 = (await columnas.nth(1).getByTestId("tarjeta-etiqueta").first().boundingBox())!;
   expect(Math.abs(c0.y - c1.y)).toBeLessThan(2);
   expect(c1.x).toBeGreaterThan(c0.x + c0.width - 1);
 
@@ -330,7 +325,7 @@ test("etiquetas iniciales del ámbito: vienen por defecto y se pueden crear, edi
   // Renombrar mantiene la etiqueta en las tareas.
   await expect(page.getByRole("link", { name: "Ver tareas" })).toHaveCount(0);
   await page.getByRole("button", { name: "Editar etiqueta Otro" }).click();
-  const edicion = page.getByRole("dialog", { name: "Editar etiqueta" });
+  const edicion = page.getByRole("region", { name: "Editar etiqueta Otro" });
   await edicion.getByLabel("Nombre").fill("Universidad");
   await edicion.getByRole("button", { name: "Guardar" }).click();
   await expect(edicion.getByRole("alert")).toContainText("Ya existe");
@@ -342,15 +337,16 @@ test("etiquetas iniciales del ámbito: vienen por defecto y se pueden crear, edi
   await expect(page.getByTestId("fila-tarea").filter({ hasText: "Correr" })).toContainText("Ejercicio");
   await menu.getByRole("link", { name: "Etiquetas", exact: true }).click();
 
-  // Se elimina desde su tarjeta, o desde Editar, que trae Eliminar, Cancelar y Guardar.
-  await menu.getByRole("link", { name: "Etiquetas", exact: true }).click();
+  // Al desplegar una tarjeta aparecen Eliminar, Cancelar y Guardar.
   await page.getByRole("button", { name: "Editar etiqueta Deporte" }).click();
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Cancelar" })).toBeVisible();
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Guardar" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Eliminar", exact: true }).click();
+  const deporte = page.getByRole("region", { name: "Editar etiqueta Deporte" });
+  await expect(deporte.getByRole("button", { name: "Cancelar" })).toBeVisible();
+  await expect(deporte.getByRole("button", { name: "Guardar" })).toBeVisible();
+  await deporte.getByRole("button", { name: "Eliminar", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Borrar etiqueta" }).click();
   await expect(menu.getByText("Deporte", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Eliminar etiqueta Vinculos" }).click();
+  await page.getByRole("button", { name: "Editar etiqueta Vinculos" }).click();
+  await page.getByRole("region", { name: "Editar etiqueta Vinculos" }).getByRole("button", { name: "Eliminar", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Borrar etiqueta" }).click();
   await expect(tarjetas).toHaveCount(7);
   // Al recargar no vuelven, y el menú recuerda que las etiquetas quedaron a la vista.
@@ -404,7 +400,7 @@ test("celular: el menú va abajo con 8 iconos y la tuerca abre la pantalla Confi
     const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(desborde, `desborde en ${nombre}`).toBeLessThanOrEqual(0);
   }
-  // Etiquetas: una por fila, con Editar y Eliminar a la vista.
+  // Etiquetas: una por fila con acciones dentro de la tarjeta desplegada.
   const tarjetas = page.getByTestId("tarjeta-etiqueta");
   await expect(tarjetas).toHaveCount(8);
   await expect(page.getByRole("heading", { name: "Etiquetas" })).toBeVisible();
@@ -412,8 +408,10 @@ test("celular: el menú va abajo con 8 iconos y la tuerca abre la pantalla Confi
   const a = (await tarjetas.nth(0).boundingBox())!;
   const b = (await tarjetas.nth(1).boundingBox())!;
   expect(b.y).toBeGreaterThan(a.y + a.height - 1);
-  await expect(tarjetas.nth(0).getByRole("button", { name: /^Editar etiqueta/ })).toBeVisible();
-  await expect(tarjetas.nth(0).getByRole("button", { name: /^Eliminar etiqueta/ })).toBeVisible();
+  const editarEtiqueta = tarjetas.nth(0).getByRole("button", { name: /^Editar etiqueta/ });
+  await expect(editarEtiqueta).toHaveAttribute("aria-expanded", "false");
+  await editarEtiqueta.click();
+  await expect(tarjetas.nth(0).getByRole("button", { name: "Eliminar", exact: true })).toBeVisible();
   // La tuerca muestra la pantalla Configuración.
   await barra.getByRole("link", { name: "Configuración" }).click();
   await expect(page).toHaveURL(/#\/configuracion$/);
@@ -497,8 +495,10 @@ test("nueva tarea en ventana: fecha, importancia, dificultad, índole, notas y s
   await dialogo.getByLabel("Fecha", { exact: true }).fill("");
   await expect(dialogo.getByRole("button", { name: "Crear tarea" })).toBeDisabled();
   await dialogo.getByLabel("Fecha", { exact: true }).fill(hoyEnSantiago());
-  await dialogo.getByRole("group", { name: "Importancia" }).getByRole("button", { name: "Media" }).click();
-  await dialogo.getByRole("group", { name: "Dificultad" }).getByRole("button", { name: "Alta" }).click();
+  await dialogo.getByRole("group", { name: "Prioridad" }).getByRole("button", { name: "Media" }).click();
+  await dialogo.getByRole("group", { name: "Carga cognitiva" }).getByRole("button", { name: "Alta" }).click();
+  await dialogo.getByRole("combobox", { name: "Unidad de tiempo" }).selectOption("horas");
+  await dialogo.getByRole("spinbutton", { name: "Tiempo estimado" }).fill("1.5");
   await dialogo.getByRole("group", { name: "Índole" }).getByRole("button", { name: "Universidad" }).click();
   await dialogo.getByLabel("Notas").fill("Con gráficos");
   await dialogo.getByLabel("Nueva subtarea").fill("Buscar datos");
@@ -516,12 +516,15 @@ test("nueva tarea en ventana: fecha, importancia, dificultad, índole, notas y s
   const detalle = page.getByRole("complementary", { name: "Detalle de la tarea" });
   await expect(detalle.getByLabel("Notas")).toHaveValue("Con gráficos");
   await expect(detalle.getByLabel("Título de la subtarea")).toHaveValue("Buscar datos");
+  await expect(detalle.getByRole("spinbutton", { name: "Tiempo estimado" })).toHaveValue("1.5");
+  await detalle.getByRole("combobox", { name: "Unidad de tiempo" }).selectOption("minutos");
+  await expect(detalle.getByRole("spinbutton", { name: "Tiempo estimado" })).toHaveValue("90");
 
   // Un evento no pide importancia ni dificultad.
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
   await page.getByRole("menuitem", { name: "Evento" }).click();
-  await expect(page.getByRole("dialog", { name: "Nuevo evento" }).getByRole("group", { name: "Importancia" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Nuevo evento" }).getByRole("group", { name: "Prioridad" })).toHaveCount(0);
 });
 
 test("tareas hoy: subir o bajar una tarea arrastrando su asa", async ({ page }) => {
@@ -662,7 +665,7 @@ test("en el computador el menú se oculta y se vuelve a mostrar", async ({ page 
   await expect(iconos).toBeVisible();
   await expect(iconos.getByRole("link")).toHaveCount(8);
   await expect(iconos.getByRole("link").first()).toHaveAttribute("aria-label", "Semana");
-  await expect(iconos.getByRole("link", { name: "Matriz" })).toHaveText("");
+  await expect(iconos.getByRole("link", { name: "Tablero de Prioridades" })).toHaveText("");
   await iconos.getByRole("link", { name: "Configuración" }).click();
   await expect(page.getByRole("heading", { name: "Configuración" })).toBeVisible();
   // "Completadas" ya no está en el menú.
@@ -798,7 +801,7 @@ test("widget del escritorio: vista sola, sin menú, con barra para moverlo", asy
   await page.setViewportSize({ width: 380, height: 560 });
   await page.goto("/?widget=matriz");
   await expect(page.getByTestId("barra-widget")).toHaveAttribute("title", /Matriz/);
-  await expect(page.getByRole("heading", { name: "Matriz de Eisenhower" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tablero de prioridades" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Navegación" })).toHaveCount(0);
   await page.goto("/?widget=semana");
   await expect(page.getByTestId("barra-widget")).toHaveAttribute("title", /Semana/);
@@ -892,9 +895,9 @@ test("matriz: ajustar el ancho de las columnas y el alto de las filas", async ({
 
 test("menú: el orden de las vistas", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Navegación" }).getByRole("link", { name: "Matriz" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navegación" }).getByRole("link", { name: "Tablero de Prioridades" })).toBeVisible();
   const nombres = await page.getByRole("navigation", { name: "Navegación" }).getByRole("link").allTextContents();
-  const vistas = ["Semana", "Calendario", "Hábitos", "Matriz", "Estadística Tareas", "Estadística Hábitos"];
+  const vistas = ["Semana", "Calendario", "Hábitos", "Tablero de Prioridades", "Estadística Tareas", "Estadística Hábitos"];
   expect(nombres.map((n) => n.replace(/\d+$/, "").trim()).filter((n) => vistas.includes(n))).toEqual(vistas);
 });
 
@@ -1026,7 +1029,7 @@ test("menú Widgets (app de PC): añadir y quitar widgets del escritorio", async
 test.describe("celular", () => {
   test.use({ viewport: { width: 390, height: 780 } });
 
-  test("semana: el hábito se completa pinchando a la derecha y se desmarca pinchando a la izquierda", async ({ page }) => {
+  test("semana: un toque en la tarjeta marca y otro toque desmarca el hábito", async ({ page }) => {
     await page.goto("/#/habitos");
     await page.getByRole("button", { name: "Nuevo hábito" }).click();
     await page.getByLabel("Nombre del hábito").fill("Estirar");
@@ -1035,34 +1038,14 @@ test.describe("celular", () => {
 
     await page.goto("/#/semana");
     await abrirHabitos(page);
-    const interruptor = page.getByRole("switch", { name: "Hábito Estirar" });
-    const perilla = interruptor.getByTestId("perilla-habito");
-    const arrastrar = (hasta: number) => deslizarHabito(page, interruptor, hasta);
-
-    // Un toque en el círculo (a la izquierda) lo marca; a la izquierda otra vez lo desmarca.
-    await perilla.click();
-    await expect(interruptor).toHaveAttribute("aria-checked", "true");
-    await arrastrar(0.03);
-    await expect(interruptor).toHaveAttribute("aria-checked", "false");
-    // En la parte vacía de la mitad izquierda no se marca.
-    await arrastrar(0.4);
-    await expect(interruptor).toHaveAttribute("aria-checked", "false");
-    // Un toque a la derecha lo deja hecho.
-    await arrastrar(0.9);
-    await expect(interruptor).toHaveAttribute("aria-checked", "true");
-    // Pinchar el círculo cuando ya está hecho (a la derecha) lo desmarca; y otra vez lo marca.
-    await page.waitForTimeout(300);
-    await perilla.click();
-    await expect(interruptor).toHaveAttribute("aria-checked", "false");
-    await page.waitForTimeout(300);
-    await perilla.click();
-    await expect(interruptor).toHaveAttribute("aria-checked", "true");
+    const tarjeta = page.getByRole("button", { name: "Estirar", exact: true });
+    await tarjeta.click();
+    await expect(tarjeta).toHaveAttribute("aria-pressed", "true");
     await page.reload();
     await abrirHabitos(page);
-    await expect(interruptor).toHaveAttribute("aria-checked", "true");
-    // Un toque a la izquierda quita la marca.
-    await arrastrar(0.1);
-    await expect(interruptor).toHaveAttribute("aria-checked", "false");
+    await expect(tarjeta).toHaveAttribute("aria-pressed", "true");
+    await tarjeta.click();
+    await expect(tarjeta).toHaveAttribute("aria-pressed", "false");
   });
 
   for (const ancho of [360, 369, 412]) {

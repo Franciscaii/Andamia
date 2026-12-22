@@ -25,8 +25,8 @@ function tarea(c: Partial<Tarea> = {}): Tarea {
 
 describe("matriz de Eisenhower", () => {
   it("cada cuadrante corresponde a una prioridad, en ambos sentidos", () => {
-    expect(CUADRANTES.map((c) => c.prioridad)).toEqual(["alta", "baja", "media", "ninguna"]);
-    expect(CUADRANTES.map((c) => c.nombre)).toEqual(["Urgente + Importante", "Urgente + No importante", "No urgente + Importante", "No urgente + No importante"]);
+    expect(CUADRANTES.map((c) => c.prioridad)).toEqual(["alta", "media", "baja", "ninguna"]);
+    expect(CUADRANTES.map((c) => c.nombre)).toEqual(["Urgencia alta + Importancia alta", "Urgencia media + Importancia media", "Urgencia baja + Importancia baja", "Urgencia mínima + Importancia mínima"]);
     for (const c of CUADRANTES) {
       expect(cuadranteDePrioridad(prioridadDeCuadrante(c.id))).toBe(c.id);
     }
@@ -34,12 +34,26 @@ describe("matriz de Eisenhower", () => {
 
   it("mover a otro cuadrante significa cambiar la prioridad", () => {
     expect(prioridadDeCuadrante("urgente-importante")).toBe("alta");
-    expect(prioridadDeCuadrante("importante")).toBe("media");
-    expect(prioridadDeCuadrante("urgente")).toBe("baja");
+    expect(prioridadDeCuadrante("importante")).toBe("baja");
+    expect(prioridadDeCuadrante("urgente")).toBe("media");
     expect(prioridadDeCuadrante("ninguno")).toBe("ninguna");
   });
 
   const filtros = { listaId: null, etiqueta: null };
+
+  it("combina el período local con la dificultad y la etiqueta", () => {
+    const ahora = new Date(2026, 11, 9, 12);
+    const tareas = [
+      tarea({ titulo: "Hoy", vence: "2026-12-09", dificultad: "media", etiquetas: ["casa"] }),
+      tarea({ titulo: "Viernes", vence: "2026-12-11", dificultad: "media", etiquetas: ["casa"] }),
+      tarea({ titulo: "Otra dificultad", vence: "2026-12-09", dificultad: "alta", etiquetas: ["casa"] }),
+      tarea({ titulo: "Otra etiqueta", vence: "2026-12-09", dificultad: "media" }),
+      tarea({ titulo: "Semana siguiente", vence: "2026-12-14", dificultad: "media", etiquetas: ["casa"] }),
+    ];
+    const activos = { ...filtros, dificultad: "media", etiqueta: "casa" } as const;
+    expect(repartirEnCuadrantes(tareas, [], { ...activos, periodo: "dia" }, ahora).ninguno.map((t) => t.titulo)).toEqual(["Hoy"]);
+    expect(repartirEnCuadrantes(tareas, [], { ...activos, periodo: "semana" }, ahora).ninguno.map((t) => t.titulo)).toEqual(["Hoy", "Viernes"]);
+  });
 
   it("solo muestra pendientes", () => {
     const r = repartirEnCuadrantes([tarea({ titulo: "a", prioridad: "alta" }), tarea({ estado: "completada", prioridad: "alta" }), tarea({ eliminadaEn: "x", prioridad: "alta" })], [], filtros);

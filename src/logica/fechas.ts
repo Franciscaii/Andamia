@@ -1,10 +1,27 @@
-import { addDays, differenceInCalendarDays, format, isSameYear, parseISO, startOfDay } from "date-fns";
+import { addDays, differenceInCalendarDays, format, isSameYear, parseISO, set, startOfDay } from "date-fns";
 import { es } from "./idioma";
 import type { Tarea } from "../modelos/tipos";
 
 /** Fecha local de la tarea. Las de todo el día se leen como medianoche local, sin desfase. */
 export function fechaDeTarea(tarea: Pick<Tarea, "vence">): Date | null {
   return tarea.vence ? parseISO(tarea.vence) : null;
+}
+
+export function fechaEnAgenda(tarea: Tarea, ahora: Date): Date | null {
+  const fecha = fechaDeTarea(tarea);
+  const rango = !tarea.esEvento && !tarea.fechaFija ? tarea.rangoFlexible : null;
+  if (!rango) return fecha;
+  if (tarea.estado === "completada") return tarea.completadaEn ? parseISO(tarea.completadaEn) : fecha;
+  if (tarea.estado !== "pendiente") return fecha;
+  const inicio = parseISO(rango.inicio);
+  const asignada = fecha && fecha >= inicio && startOfDay(fecha) <= parseISO(rango.fin) ? fecha : inicio;
+  const hoy = startOfDay(ahora);
+  return asignada >= hoy ? asignada : set(hoy, { hours: asignada.getHours(), minutes: asignada.getMinutes() });
+}
+
+export function tareaAtrasada(tarea: Tarea, ahora: Date): boolean {
+  const fin = !tarea.fechaFija ? tarea.rangoFlexible?.fin : undefined;
+  return !tarea.esEvento && tarea.estado === "pendiente" && (diasHasta({ vence: fin ?? tarea.vence }, ahora) ?? 0) < 0;
 }
 
 export function diasHasta(tarea: Pick<Tarea, "vence">, ahora: Date): number | null {

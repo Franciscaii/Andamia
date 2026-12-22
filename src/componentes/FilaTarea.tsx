@@ -26,6 +26,16 @@ export const COLOR_NIVEL: Record<Prioridad, string> = {
   ninguna: "var(--prio-ninguna)",
 };
 
+export function tieneFechaFlexible(tarea: Tarea) {
+  return !tarea.esEvento && !tarea.fechaFija && Boolean(tarea.vence || tarea.rangoFlexible);
+}
+
+export function IconoFechaFlexible() {
+  return (
+    <img src="/iconos/fecha-flexible.png" width="22" height="22" className="fecha-flexible shrink-0" alt="Fecha flexible" aria-label="Fecha flexible" title="Fecha flexible" draggable={false} />
+  );
+}
+
 function Resaltado({ partes }: { partes: Fragmento[] }) {
   return (
     <>
@@ -124,6 +134,7 @@ export function FilaTarea({ tarea, abierta, alAbrir, mostrarLista, mostrarFecha 
             </span>
           )}
           {tarea.descripcion && <StickyNote size={12} aria-label="Tiene notas" />}
+          {tieneFechaFlexible(tarea) && <IconoFechaFlexible />}
           {tarea.etiquetas.map((e) => {
             const etiqueta = etiquetas.find((x) => x.nombre === e);
             return (

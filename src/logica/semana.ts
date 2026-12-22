@@ -1,7 +1,7 @@
 import { addDays, format, isSameDay, startOfDay, startOfWeek } from "date-fns";
 import { IDIOMA, es } from "./idioma";
 import type { Lista, Prioridad, Tarea } from "../modelos/tipos";
-import { fechaDeTarea } from "./fechas";
+import { fechaDeTarea, fechaEnAgenda, tareaAtrasada } from "./fechas";
 import { estaActiva } from "./vistas";
 
 export type FiltroSemana = "tareas" | "eventos" | "habitos" | "todos";
@@ -70,7 +70,7 @@ export function contenidoDelDia(tareas: Tarea[], listas: Lista[], dia: Date, aho
   const delDia: Tarea[] = [];
   for (const t of tareas) {
     if (!estaActiva(t) || excluidas.has(t.listaId)) continue;
-    const fecha = fechaDeTarea(t);
+    const fecha = fechaEnAgenda(t, ahora);
     if (!fecha) continue;
     if (isSameDay(fecha, dia)) delDia.push(t);
     // Lo atrasado sigue apareciendo hoy hasta resolverse.
@@ -85,7 +85,8 @@ export function contenidoDelDia(tareas: Tarea[], listas: Lista[], dia: Date, aho
 /** El punto señala tareas pendientes asignadas a esa fecha. */
 export function hayTareaPendienteElDia(tareas: Tarea[], listas: Lista[], dia: Date, ahora: Date = new Date()): boolean {
   return contenidoDelDia(tareas, listas, dia, ahora).tareas.some((t) => {
-    const fecha = fechaDeTarea(t);
-    return t.estado === "pendiente" && fecha !== null && isSameDay(fecha, dia);
+    const fecha = fechaEnAgenda(t, ahora);
+    return t.estado === "pendiente" && fecha !== null && isSameDay(fecha, dia)
+      && (!t.rangoFlexible || t.fechaFija || !tareaAtrasada(t, ahora));
   });
 }

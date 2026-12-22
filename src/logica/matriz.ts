@@ -17,10 +17,10 @@ export interface Cuadrante {
  * Orden de la usuaria, de izquierda a derecha y de arriba abajo.
  */
 export const CUADRANTES: Cuadrante[] = [
-  { id: "urgente-importante", nombre: "Urgente + Importante", ayuda: "Hazlo ahora", prioridad: "alta" },
-  { id: "urgente", nombre: "Urgente + No importante", ayuda: "Resuélvelo rápido o delégalo", prioridad: "media" },
-  { id: "importante", nombre: "No urgente + Importante", ayuda: "Suele contribuir a objetivos a largo plazo", prioridad: "baja" },
-  { id: "ninguno", nombre: "No urgente + No importante", ayuda: "Déjalo para después", prioridad: "ninguna" },
+  { id: "urgente-importante", nombre: "Urgencia alta + Importancia alta", ayuda: "Hazlo ahora", prioridad: "alta" },
+  { id: "urgente", nombre: "Urgencia media + Importancia media", ayuda: "Resuélvelo rápido o delégalo", prioridad: "media" },
+  { id: "importante", nombre: "Urgencia baja + Importancia baja", ayuda: "Suele contribuir a objetivos a largo plazo", prioridad: "baja" },
+  { id: "ninguno", nombre: "Urgencia mínima + Importancia mínima", ayuda: "Déjalo para después", prioridad: "ninguna" },
 ];
 
 export function prioridadDeCuadrante(id: IdCuadrante): Prioridad {

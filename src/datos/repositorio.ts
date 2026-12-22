@@ -15,6 +15,9 @@ export interface DatosNuevaTarea {
   descripcion?: string;
   prioridad?: Prioridad;
   dificultad?: Prioridad;
+  duracionMinutos?: number | null;
+  fechaFija?: boolean;
+  rangoFlexible?: Tarea["rangoFlexible"];
   esEvento?: boolean;
   colorEvento?: string | null;
   vence?: string | null;
@@ -206,6 +209,9 @@ export async function crearTarea(datos: DatosNuevaTarea): Promise<{ tarea: Tarea
     estado: "pendiente",
     prioridad: datos.prioridad ?? "ninguna",
     dificultad: datos.dificultad ?? "ninguna",
+    duracionMinutos: datos.duracionMinutos ?? null,
+    fechaFija: !datos.esEvento && datos.fechaFija === true,
+    rangoFlexible: !datos.esEvento && !datos.fechaFija ? datos.rangoFlexible ?? null : null,
     esEvento: datos.esEvento ?? false,
     colorEvento: datos.esEvento ? (datos.colorEvento ?? null) : null,
     vence: datos.vence ?? null,
@@ -228,6 +234,17 @@ export async function crearTarea(datos: DatosNuevaTarea): Promise<{ tarea: Tarea
   };
   await bd.tareas.put(tarea);
   return { tarea, etiquetasNuevas };
+}
+
+export async function guardarDuraciones(valores: Map<string, number>) {
+  return bd.transaction("rw", bd.tareas, async () => {
+    for (const [id, minutos] of valores) {
+      if (!Number.isSafeInteger(minutos) || minutos < 1) throw new Error("Duración inválida");
+      const tarea = await bd.tareas.get(id);
+      if (tarea && !tarea.duracionMinutos) await actualizarTarea(id, { duracionMinutos: minutos });
+    }
+    return true;
+  });
 }
 
 export async function actualizarTarea(id: string, cambios: Partial<Omit<Tarea, "id" | "creadaEn">>): Promise<Tarea> {

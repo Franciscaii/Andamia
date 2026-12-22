@@ -36,21 +36,21 @@ test.describe("matriz", () => {
 
     await enlace(page, "Matriz").click();
     const cuadrante = (n: string) => page.getByRole("region", { name: n, exact: true });
-    await expect(cuadrante("Urgente + Importante")).toContainText("Entregar informe");
-    await expect(cuadrante("No urgente + No importante")).toContainText("Ordenar correo");
+    await expect(cuadrante("Urgencia alta + Importancia alta")).toContainText("Entregar informe");
+    await expect(cuadrante("Urgencia mínima + Importancia mínima")).toContainText("Ordenar correo");
     // Solo pendientes.
     await expect(page.getByTestId("cuadrante").filter({ hasText: "Hecha ya" })).toHaveCount(0);
 
-    const fila = cuadrante("No urgente + No importante").getByTestId("fila-tarea").filter({ hasText: "Ordenar correo" });
+    const fila = cuadrante("Urgencia mínima + Importancia mínima").getByTestId("fila-tarea").filter({ hasText: "Ordenar correo" });
     await fila.hover();
-    await arrastrar(page, fila.getByRole("button", { name: "Mover Ordenar correo" }), cuadrante("No urgente + Importante"));
-    await expect(cuadrante("No urgente + Importante")).toContainText("Ordenar correo");
-    await expect(cuadrante("No urgente + No importante")).not.toContainText("Ordenar correo");
+    await arrastrar(page, fila.getByRole("button", { name: "Mover Ordenar correo" }), cuadrante("Urgencia baja + Importancia baja"));
+    await expect(cuadrante("Urgencia baja + Importancia baja")).toContainText("Ordenar correo");
+    await expect(cuadrante("Urgencia mínima + Importancia mínima")).not.toContainText("Ordenar correo");
 
     // La prioridad cambió de verdad y persiste.
     await page.reload();
     await page.getByRole("button", { name: /^Ordenar correo/ }).click();
-    await expect(page.getByRole("complementary", { name: "Detalle de la tarea" }).getByRole("group", { name: "Importancia" }).getByRole("button", { name: "Media" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("complementary", { name: "Detalle de la tarea" }).getByRole("group", { name: "Prioridad" }).getByRole("button", { name: "Baja" })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("añadir en un cuadrante y filtrar", async ({ page }) => {
@@ -60,10 +60,14 @@ test.describe("matriz", () => {
     await page.goto("/#/matriz");
     const cuadrante = (n: string) => page.getByRole("region", { name: n, exact: true });
 
-    await page.getByLabel("Añadir tarea en Urgente + No importante").fill("Llamar al gas mañana");
-    await page.getByLabel("Añadir tarea en Urgente + No importante").press("Enter");
-    await expect(cuadrante("Urgente + No importante")).toContainText("Llamar al gas");
-    await expect(cuadrante("Urgente + No importante")).toContainText("Mañana");
+    await page.getByRole("button", { name: "Añadir tarea en Urgencia media + Importancia media" }).click();
+    const nueva = page.getByRole("dialog", { name: "Nueva tarea" });
+    await nueva.getByRole("textbox", { name: "Añadir tarea" }).fill("Llamar al gas");
+    await nueva.getByRole("button", { name: "Crear tarea" }).click();
+    await expect(cuadrante("Urgencia media + Importancia media")).toContainText("Llamar al gas");
+    const fila = cuadrante("Urgencia media + Importancia media").getByTestId("fila-tarea");
+    await expect(fila.locator("time")).toHaveCount(1);
+    await expect(fila).not.toContainText("Bandeja");
 
     await page.getByLabel("Filtrar por etiqueta").click();
     await page.getByRole("option", { name: /casa/i }).click();
@@ -85,7 +89,7 @@ test.describe("hábitos", () => {
     await expect(page.getByTestId("habito").filter({ hasText: nombre })).toBeVisible();
   }
 
-  test("marcar días y ver la racha, el historial y archivar", async ({ page }) => {
+  test("marcar días, consultar el historial y archivar", async ({ page }) => {
     await page.clock.setFixedTime(AHORA);
     await page.goto("/#/habitos");
     await crear(page, "Leer", async () => {
@@ -94,7 +98,7 @@ test.describe("hábitos", () => {
     });
 
     const fila = page.getByTestId("habito").filter({ hasText: "Leer" });
-    await expect(fila.getByTestId("racha-fila")).toContainText("0 días");
+    await expect(fila.getByTestId("racha-fila")).toHaveCount(0);
     // Los días se marcan al desplegar la tarjeta.
     await fila.getByRole("button", { name: "Desplegar Leer" }).click();
 
@@ -104,46 +108,39 @@ test.describe("hábitos", () => {
     await fila.getByRole("button", { name: /^Leer, lunes 2 de noviembre/ }).click();
     await fila.getByRole("button", { name: /^Leer, martes 3 de noviembre/ }).click();
     await fila.getByRole("button", { name: /^Leer, miércoles 4 de noviembre/ }).click();
-    await expect(fila.getByTestId("racha-fila")).toContainText("3 días");
 
     // El segundo toque lo desmarca y el tercero lo vuelve a marcar.
     const hoy = fila.getByRole("button", { name: /^Leer, miércoles 4 de noviembre/ });
     await hoy.click();
     await expect(hoy).toHaveAttribute("data-estado", "vacio");
-    await expect(fila.getByTestId("racha-fila")).toContainText("2 días");
     await hoy.click();
     await expect(hoy).toHaveAttribute("data-estado", "hecho");
 
-    // Historial con rachas, cumplimiento y calendario.
-    await fila.getByRole("button", { name: "Historial" }).click();
-    const historial = page.getByRole("region", { name: "Historial de Leer" });
-    await expect(historial.getByTestId("racha-actual")).toHaveText("3 días");
-    await expect(historial.getByTestId("racha-maxima")).toHaveText("3 días");
+    // Historial con cumplimiento y calendario.
+    const historial = fila.getByRole("region", { name: "Historial de Leer" });
+    await expect(historial).toBeVisible();
+    await expect(historial.getByTestId("veces")).toHaveText("3");
     await expect(historial.getByTestId("cumplimiento")).toHaveText("75 %");
     await expect(historial.getByTestId("mes-habito")).toHaveText(/noviembre 2026/i);
     await historial.getByRole("button", { name: /^1 de noviembre/ }).click();
-    await expect(historial.getByTestId("racha-actual")).toHaveText("4 días");
+    await expect(historial.getByTestId("veces")).toHaveText("4");
     await expect(historial.getByTestId("cumplimiento")).toHaveText("100 %");
 
-    // Tocar Historial otra vez lo cierra.
-    await fila.getByRole("button", { name: "Historial" }).click();
-    await expect(page.getByRole("region", { name: "Historial de Leer" })).toHaveCount(0);
-    // Cerrar la tarjeta con la flecha también esconde el historial.
-    await fila.getByRole("button", { name: "Historial" }).click();
-    await expect(page.getByRole("region", { name: "Historial de Leer" })).toBeVisible();
+    // El historial se cierra y se abre junto con la tarjeta.
     await fila.getByRole("button", { name: "Cerrar Leer" }).click();
-    await expect(page.getByRole("region", { name: "Historial de Leer" })).toHaveCount(0);
+    await expect(historial).toHaveCount(0);
+    await fila.getByRole("button", { name: "Desplegar Leer" }).click();
+    await expect(historial).toBeVisible();
 
     // Persiste.
     await page.reload();
-    await expect(page.getByTestId("habito").filter({ hasText: "Leer" }).getByTestId("racha-fila")).toContainText("4 días");
 
     // Apagar "Activo" lo deja en la lista, sin poder marcarlo, y conserva su historial.
     const leer = page.getByTestId("habito").filter({ hasText: "Leer" });
     await leer.getByRole("switch", { name: "Activo: Leer" }).click();
     await expect(leer.getByRole("switch", { name: "Activo: Leer" })).toHaveAttribute("aria-checked", "false");
-    await expect(leer.getByTestId("racha-fila")).toContainText("4 días");
     await leer.getByRole("button", { name: "Desplegar Leer" }).click();
+    await expect(historial.getByTestId("veces")).toHaveText("4");
     await expect(leer.getByRole("button", { name: /^Leer, miércoles 4 de noviembre/ })).toBeDisabled();
 
     // Desplegado se cambian el color (también uno a elección) y la frecuencia, y queda guardado.
@@ -200,7 +197,7 @@ test.describe("hábitos", () => {
     await page.getByRole("dialog").getByLabel("Cantidad").fill("8");
     await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).click();
     await expect(hoy).toHaveAttribute("data-estado", "hecho");
-    await expect(agua.getByTestId("racha-fila")).toContainText("1 día");
+    await expect(agua.getByTestId("veces")).toHaveText("1");
 
     await crear(page, "Correr", async () => {
       await page.getByRole("dialog").getByRole("group", { name: "Frecuencia", exact: true }).getByRole("button", { name: "Veces por semana" }).click();
@@ -210,7 +207,7 @@ test.describe("hábitos", () => {
     await expect(correr).toContainText("1 vez por semana");
     await correr.getByRole("button", { name: "Desplegar Correr" }).click();
     await correr.getByRole("button", { name: /^Correr, miércoles 4 de noviembre/ }).click();
-    await expect(correr.getByTestId("racha-fila")).toContainText("1 sem.");
+    await expect(correr.getByTestId("veces")).toHaveText("1");
   });
 
   test("días de la semana y recordatorio", async ({ page }) => {
@@ -250,7 +247,7 @@ test.describe("móvil", () => {
     await page.getByRole("button", { name: "Crear hábito" }).click();
     await page.getByRole("button", { name: "Desplegar Leer" }).click();
     await page.getByTestId("habito").getByRole("button", { name: /^Leer, miércoles/ }).click();
-    await expect(page.getByTestId("racha-fila")).toContainText("1 día");
+    await expect(page.getByTestId("habito").getByTestId("veces")).toHaveText("1");
 
     for (const ruta of ["/#/habitos", "/#/matriz"]) {
       await page.goto(ruta);
@@ -259,12 +256,40 @@ test.describe("móvil", () => {
       expect(desborde, `desborde horizontal en ${ruta}`).toBeLessThanOrEqual(0);
     }
     await page.goto("/#/matriz");
-    await page.getByLabel("Añadir tarea en Urgente + Importante").fill("Desde el móvil");
-    await page.getByLabel("Añadir tarea en Urgente + Importante").press("Enter");
-    await expect(page.getByRole("region", { name: "Urgente + Importante", exact: true })).toContainText("Desde el móvil");
+    await page.getByRole("button", { name: "Añadir tarea en Urgencia alta + Importancia alta" }).click();
+    const nueva = page.getByRole("dialog", { name: "Nueva tarea" });
+    await nueva.getByRole("textbox", { name: "Añadir tarea" }).fill("Desde el móvil");
+    await nueva.getByRole("button", { name: "Crear tarea" }).click();
+    await expect(page.getByRole("region", { name: "Urgencia alta + Importancia alta", exact: true })).toContainText("Desde el móvil");
 
     // En el celular el menú va abajo, con iconos.
     await page.getByTestId("menu-abajo").getByRole("link", { name: "Hábitos", exact: true }).click();
     await expect(page).toHaveURL(/#\/habitos$/);
   });
+});
+
+test("mover la ficha del 2 al 1 y guardar subtareas", async ({ page }) => {
+  await page.goto("/#/matriz");
+  const zonas = page.getByTestId("cuadrante");
+  await zonas.nth(1).getByRole("button", { name: /Añadir tarea/ }).click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByRole("textbox", { name: "Añadir tarea" }).fill("Organizar visita");
+  await dialogo.getByLabel("Nueva subtarea").fill("Confirmar");
+  await dialogo.getByRole("button", { name: "Añadir subtarea" }).click();
+  await dialogo.getByLabel("Nueva subtarea").fill("Reservar");
+  await dialogo.getByRole("button", { name: "Crear tarea" }).click();
+  const ficha = zonas.nth(1).locator(".matriz-ficha-meta");
+  await expect(ficha.getByLabel("Fecha flexible")).toBeVisible();
+  await arrastrar(page, ficha, zonas.first());
+  await expect(zonas.first()).toContainText("Organizar visita");
+  await page.reload();
+  await zonas.first().getByText("Organizar visita").click();
+  await expect(page.getByLabel("Título de la subtarea")).toHaveCount(2);
+  await page.getByLabel("Completar subtarea: Confirmar").click();
+  await page.getByLabel("Nueva subtarea").fill("Viajar");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await page.reload();
+  await zonas.first().getByText("Organizar visita").click();
+  await expect(page.getByLabel("Título de la subtarea")).toHaveCount(3);
+  await expect(page.getByLabel("Completar subtarea: Confirmar")).toBeChecked();
 });

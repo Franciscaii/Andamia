@@ -11,7 +11,7 @@ import { habitosDelDia } from "./habitos";
 import { CUADRANTES, repartirEnCuadrantes } from "./matriz";
 import { leerEleccion, presetDe, TEMA_INICIAL, TEMAS, temaEfectivo, textoSobre, type Tema } from "./temas";
 import type { AspectoWidget } from "./aspectoWidget";
-import { diasHasta, fechaDeTarea } from "./fechas";
+import { fechaDeTarea, fechaEnAgenda, tareaAtrasada } from "./fechas";
 import { irA } from "./ruta";
 import { contenidoDelDia, diasDeSemana, dificultadDe, nombreCortoDia, tituloDelDia } from "./semana";
 
@@ -92,7 +92,7 @@ function filasDe(listas: Lista[], etiquetas: Etiqueta[], ahora: Date) {
         vence: diaDe(t),
         indole: t.etiquetas[0] ?? "",
         detalle: [hora(t), lista].filter(Boolean).join(" · "),
-        atrasada: t.estado === "pendiente" && (diasHasta(t, ahora) ?? 0) < 0,
+        atrasada: tareaAtrasada(t, ahora),
         hecha: t.estado === "completada",
         /** Importancia. */
         prioridad: NIVEL[t.prioridad] ?? 0,
@@ -134,7 +134,10 @@ export function diasDeSemanaWidget(e: Estado, ahora: Date) {
       hoy: isSameDay(dia, ahora),
       titulo: tituloDelDia(dia, ahora),
       eventos: c.eventos.slice(0, MAX_TAREAS).map(evento),
-      pendientesDelDia: pendientes.filter((t) => diaDe(t) === fecha).map((t) => t.id),
+      pendientesDelDia: pendientes.filter((t) => {
+        const asignada = fechaEnAgenda(t, ahora);
+        return asignada && isSameDay(asignada, dia) && (!t.rangoFlexible || t.fechaFija || !tareaAtrasada(t, ahora));
+      }).map((t) => t.id),
       tareas: [...pendientes, ...hechas].slice(0, MAX_TAREAS).map(tarea),
       /** Hábitos de ese día, con su píldora para marcarlos desde el widget. */
       habitos: habitosDelDia(e.habitos, e.registros, dia, ahora).map((h) => ({ id: h.habito.id, nombre: h.habito.nombre, color: h.habito.color, hecho: h.estado === "hecho", marcable: h.marcable })),

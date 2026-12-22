@@ -27,6 +27,7 @@ interface Estado {
   ajustarTema: (cambios: AjustesTema) => void;
   restablecerTema: () => void;
   crearTarea: (datos: repo.DatosNuevaTarea) => Promise<Tarea | null>;
+  guardarDuraciones: (valores: Map<string, number>) => Promise<boolean>;
   actualizarTarea: (id: string, cambios: Partial<Omit<Tarea, "id" | "creadaEn">>) => void;
   agregarEtiquetaATarea: (tarea: Tarea, nombre: string) => Promise<void>;
   completarTarea: (id: string, completada: boolean) => Promise<void>;
@@ -139,6 +140,13 @@ export const useTienda = create<Estado>((set, get) => {
       if (!r) return null;
       set((s) => ({ tareas: [...s.tareas, r.tarea], etiquetas: [...s.etiquetas, ...r.etiquetasNuevas] }));
       return r.tarea;
+    },
+
+    guardarDuraciones: async (valores) => {
+      const ok = await guardar(() => repo.guardarDuraciones(valores));
+      if (ok) set(s => ({ tareas: s.tareas.map(t => valores.has(t.id) && !t.duracionMinutos
+        ? { ...t, duracionMinutos: valores.get(t.id)! } : t) }));
+      return !!ok;
     },
 
     actualizarTarea: (id, cambios) => {

@@ -1,3 +1,4 @@
+import { IconoFechaFlexible, tieneFechaFlexible } from "../componentes/FilaTarea";
 import { EnlaceAjustesWidget } from "../componentes/EnlaceAjustesWidget";
 import { useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent as EventoTeclado, type PointerEvent as EventoPuntero } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -30,8 +31,8 @@ const colision = colisionTareasEnZonas(esCuadrante);
 function TarjetaMatriz({ tarea, abierta, cuadrante }: { tarea: Tarea; abierta: boolean; cuadrante: IdCuadrante }) {
   const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({ id: tarea.id, data: { cuadrante } });
   return (
-    <li ref={setNodeRef} data-testid="fila-tarea" className="min-w-0" style={{ opacity: isDragging ? 0.35 : 1, transform: CSS.Translate.toString(transform), transition }}>
-      <FichaMatriz tarea={tarea} abierta={abierta} asa={{ ...attributes, ...listeners }} />
+    <li ref={setNodeRef} onPointerDown={(e) => listeners?.onPointerDown?.(e)} data-testid="fila-tarea" className="min-w-0" style={{ opacity: isDragging ? 0.35 : 1, transform: CSS.Translate.toString(transform), transition }}>
+      <FichaMatriz tarea={tarea} abierta={abierta} asa={{ ...attributes, onKeyDown: (e) => listeners?.onKeyDown?.(e) }} />
     </li>
   );
 }
@@ -44,26 +45,27 @@ function FichaMatriz({ tarea, abierta = false, asa }: { tarea: Tarea; abierta?: 
   const hecha = tarea.estado === "completada";
   const titulo = tarea.titulo || "Sin título";
   return (
-    <article className="matriz-ficha" data-abierta={abierta || undefined}>
+    <article className="matriz-ficha cursor-grab select-none" data-abierta={abierta || undefined}>
       {asa ? <button type="button" {...asa} className="matriz-cinta" aria-label={`Mover ${titulo}`} /> : <span className="matriz-cinta" aria-hidden />}
       <div className="matriz-ficha-meta">
-        {fecha && <time className="matriz-fecha" dateTime={format(fecha, "yyyy-MM-dd")}><CalendarDays size={11} aria-hidden />{format(fecha, "dd/MM/yy")}</time>}
+        {fecha && <time className="matriz-fecha" dateTime={format(fecha, "yyyy-MM-dd")} title={format(fecha, "dd/MM/yy")}><CalendarDays size={11} aria-hidden /><span>{format(fecha, "dd/MM/yy")}</span></time>}
         {dificultad !== "ninguna" && (
-          <span className="ml-auto inline-flex" title={`Dificultad ${dificultad}`}>
+          <span className="ml-auto inline-flex shrink-0" title={`Dificultad ${dificultad}`}>
             <span className="sr-only">Dificultad {dificultad}</span>
-            <IndicadorCarga nivel={dificultad} />
+            <IndicadorCarga nivel={dificultad} enPunta />
           </span>
         )}
       </div>
       <div className="matriz-ficha-titulo">
-        <button type="button" className="matriz-casilla" role="checkbox" aria-checked={hecha} aria-label={`Completar: ${titulo}`} onClick={() => void completar(tarea.id, !hecha)}>{hecha && <Check size={12} />}</button>
-        <button type="button" title={EN_WIDGET ? titulo : undefined} className={`min-w-0 text-left ${EN_WIDGET ? "line-clamp-2" : ""} ${asa ? "cursor-grab touch-none" : ""}`} onPointerDown={asa?.onPointerDown} onClick={() => irA(SECCION, tarea.id)}>{titulo}</button>
+        <button type="button" className="matriz-casilla" onPointerDown={(e) => e.stopPropagation()} role="checkbox" aria-checked={hecha} aria-label={`Completar: ${titulo}`} onClick={() => void completar(tarea.id, !hecha)}>{hecha && <Check size={12} />}</button>
+        <button type="button" title={EN_WIDGET ? titulo : undefined} className={`min-w-0 text-left ${EN_WIDGET ? "line-clamp-2" : ""} ${asa ? "cursor-grab touch-none" : ""}`} onClick={() => irA(SECCION, tarea.id)}>{titulo}</button>
       </div>
-      {tarea.etiquetas.length > 0 && <div className="matriz-ficha-etiquetas">
+      {(tarea.etiquetas.length > 0 || tieneFechaFlexible(tarea)) && <div className="matriz-ficha-etiquetas">
+        {tieneFechaFlexible(tarea) && <IconoFechaFlexible />}
         {tarea.etiquetas.map((id) => {
           const etiqueta = etiquetas.find((item) => item.nombre === id);
           const color = etiqueta?.color ?? "#636979";
-          return <span key={id} className="truncate" style={{ backgroundColor: color, color: textoSobre(color) }}>{etiqueta?.nombreVisible ?? id}</span>;
+          return <span key={id} title={etiqueta?.nombreVisible ?? id} className="truncate" style={{ backgroundColor: color, color: textoSobre(color) }}>{etiqueta?.nombreVisible ?? id}</span>;
         })}
       </div>}
     </article>
@@ -225,7 +227,7 @@ export function VistaMatriz({ tareaAbierta }: { tareaAbierta: string | null }) {
     <div className="matriz-vista flex min-h-0 flex-1 flex-col" data-widget-matriz={EN_WIDGET || undefined}>
       {/* En el widget: compacto y con la esquina derecha libre para el botón del widget. */}
       <header className={EN_WIDGET ? "matriz-widget-cabecera" : "flex flex-wrap items-center gap-2 px-5 pt-5 pb-3"}>
-        <h1 className={EN_WIDGET ? "sr-only" : "text-xl font-semibold"}>Matriz de Eisenhower</h1>
+        <h1 className={EN_WIDGET ? "sr-only" : "text-xl font-semibold"}>Tablero de prioridades</h1>
         <div className={EN_WIDGET ? "matriz-widget-filtros" : "flex flex-wrap gap-2 sm:ml-auto"}>
           <FiltrosTareas etiquetas={etiquetas} periodo={periodo} setPeriodo={setPeriodo} dificultad={dificultad} setDificultad={setDificultad} etiqueta={etiqueta} setEtiqueta={setEtiqueta} />
         </div>
@@ -242,10 +244,6 @@ export function VistaMatriz({ tareaAbierta }: { tareaAbierta: string | null }) {
         }}
       >
         <div className={EN_WIDGET ? "min-h-0 flex flex-1" : "matriz-marco matriz-contenido min-h-0 flex-1 px-5 pb-5 lg:pb-1"} style={tamanos}>
-          {!EN_WIDGET && <>
-            <div className="matriz-eje-horizontal"><span>Importante</span><span>No importante</span></div>
-            <div className="matriz-eje-vertical"><span>Urgente</span><span>No urgente</span></div>
-          </>}
         <div
           className={
             EN_WIDGET

@@ -10,7 +10,7 @@ export type TipoWidget = "semana" | "calendario" | "matriz" | "estadistica-tarea
 export const WIDGETS: { id: TipoWidget; nombre: string; seccion: Seccion; ancho: number; alto: number; soloAncho?: boolean }[] = [
   { id: "semana", nombre: "Semana", seccion: { tipo: "vista", vista: "semana" }, ancho: 1040, alto: 620, soloAncho: true },
   { id: "calendario", nombre: "Calendario", seccion: { tipo: "calendario", modo: "mes" }, ancho: 520, alto: 520 },
-  { id: "matriz", nombre: "Matriz", seccion: { tipo: "matriz" }, ancho: 560, alto: 560 },
+  { id: "matriz", nombre: "Tablero de prioridades", seccion: { tipo: "matriz" }, ancho: 560, alto: 560 },
   { id: "estadistica-tareas", nombre: "Estadística Tareas", seccion: { tipo: "estadisticas", de: "tareas" }, ancho: 380, alto: 560 },
   { id: "estadistica-habitos", nombre: "Estadística Hábitos", seccion: { tipo: "estadisticas", de: "habitos" }, ancho: 380, alto: 560 },
 ];
