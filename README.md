@@ -44,7 +44,7 @@ Mira la app funcionando en el celular y en el PC: [▶️ Ver el video en YouTub
 | **Kanban** | Columnas propias por lista, con tareas que se arrastran entre ellas |
 | **Calendario** | Vista de mes y de semana, arrastrar para cambiar la fecha, y panel de tareas sin fecha |
 | **Fechas y duración (PC y Android)** | Tiempo estimado en minutos u horas, fecha fija o rango flexible con indicador visual |
-| **Semana (PC y Android)** | Tareas, eventos y hábitos con barra de progreso y pronóstico por comuna de Chile |
+| **Semana (PC y Android)** | Tareas, eventos y hábitos con barra de progreso y [pronóstico por comuna](#pronóstico-del-tiempo) de [Open-Meteo](https://open-meteo.com/) |
 | **Ruleta rusa (PC y Android)** | Filtra por período, dificultad o etiqueta, elige las tareas que participan y gira para escoger una |
 | **Tablero de prioridades (PC)** | Arrastra una tarea entre los cuatro cuadrantes para cambiar su prioridad |
 | **Hábitos** | Frecuencias, objetivo por día, rachas, historial, cumplimiento y confeti por hábito |
@@ -127,7 +127,7 @@ flowchart LR
 | Pruebas | Vitest, Playwright, emuladores de Firebase |
 | PC | Electron 44, electron-builder (instalador NSIS) |
 | Android | Capacitor 8, Credential Manager, Google ID, widgets con RemoteViews, minSdk 24 |
-| Pronóstico | Open-Meteo y catálogo de comunas de Chile |
+| Pronóstico | [API de Open-Meteo](https://open-meteo.com/en/docs) y catálogo de comunas de la [Biblioteca del Congreso Nacional de Chile](https://datos.bcn.cl/) |
 | Planificador de PC | Reglas locales y conexión opcional con Gemini |
 
 ## Instalación y configuración
@@ -185,6 +185,54 @@ En Windows, la app instalada lee `GEMINI_API_KEY` desde el archivo `.env.local` 
 | `npm run pc:instalador` | Crea el instalador `.exe` en `escritorio/instaladores/` |
 
 ## Uso
+
+### Fechas y duración de las tareas
+
+En **Semana**, pulsa **+ → Tarea** o abre una tarea existente. Puedes combinar el tiempo estimado con cualquiera de las dos opciones de fecha.
+
+| Campo | Cómo se usa | Ejemplo |
+|---|---|---|
+| **Tiempo estimado** | Escribe la duración y elige minutos u horas | Reservar 45 minutos para leer un artículo |
+| **¿Fecha flexible? → No** | Selecciona el día en que debes realizar la tarea | Entregar un informe el viernes |
+| **¿Fecha flexible? → Sí** | Marca el inicio y el fin del rango en el calendario. Ambos días cuentan | Revisar el informe entre el lunes y el jueves |
+| **Subtareas** | Escribe cada paso, pulsa **+** o **Enter** y márcalo al terminar | Revisar las cifras, corregir el texto y exportar el PDF |
+
+El icono de fecha flexible indica que hay margen para mover la tarea. El reloj rojo indica atraso. Una tarea puede mostrar ambos si ya terminó su plazo.
+
+### Planificador de Windows
+
+1. Indica cuánto tiempo tienes, tu nivel de energía y tu concentración. Ajusta los descansos entre tareas.
+2. Si faltan duraciones, escribe los minutos en el chat y pulsa **Guardar y planificar**. Puedes dejar en blanco las tareas que quieras omitir.
+3. Revisa el **Plan de hoy**. Puedes cambiar el orden de los bloques y consultar qué obligaciones quedaron fuera de la sesión.
+4. Si una tarea supera el tiempo disponible, el planificador puede proponer un avance parcial. Aceptarlo conserva la duración original de la tarea.
+
+| Modo | Qué ofrece | Datos utilizados |
+|---|---|---|
+| **Local** | Genera un plan sin configurar una clave de Gemini | Combina el tiempo disponible, los descansos, las fechas, las prioridades y la dificultad de las tareas |
+| **Gemini** | Permite pedir ajustes en el chat y recibir una propuesta de orden | Envía a Gemini el contexto de la sesión, las tareas candidatas y mensajes recientes del chat |
+
+### Ruleta de tareas
+
+1. Abre **Ruleta rusa** y filtra por período, dificultad o etiqueta.
+2. Pulsa cada tarea para incluirla o excluirla. El contador muestra cuántas participan.
+3. Pulsa **Girar**. La ruleta elige al azar entre las tareas seleccionadas. Toca el resultado para abrir la tarea.
+
+En Android, las etiquetas de color sobre la rueda funcionan como filtros. Por ejemplo, toca **Universidad** para limitar el sorteo a esa etiqueta y vuelve a tocarla para quitar el filtro.
+
+### Pronóstico del tiempo
+
+En **Semana**, pulsa el lápiz junto a **Clima de…**, elige la región y la comuna de Chile y pulsa **Guardar ubicación**. La selección se conserva en ese dispositivo.
+
+| Dónde se muestra | Qué puedes consultar |
+|---|---|
+| **Franja de días** | El icono de cada fecha permite comparar las condiciones de la semana |
+| **Barra de progreso** | El icono y las temperaturas máxima y mínima corresponden al día seleccionado |
+| **Detalle del clima** | Pulsa las temperaturas para consultar la temperatura, la probabilidad de precipitación y el viento en intervalos de tres horas |
+| **Widget Semana de Android** | Muestra los iconos diarios y el resumen junto a la barra de tareas. Usa la comuna elegida en la app |
+
+Andamia solicita los seis días anteriores, el día actual y los seis siguientes. Al navegar fuera de ese intervalo, la agenda sigue disponible sin datos meteorológicos.
+
+> **Créditos meteorológicos** · Datos y pronósticos de [Open-Meteo](https://open-meteo.com/), bajo la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Andamia redondea las temperaturas diarias, representa las condiciones con iconos y muestra una selección de los datos horarios. [Licencia y atribución de Open-Meteo](https://open-meteo.com/en/licence).
 
 ### Entrada rápida
 
